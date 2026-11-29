@@ -216,8 +216,3 @@
         transform: scale(1.03);
     }
 }
-
-.support-search__input:focus,
-.ticket-form__control:focus {
-    outline: 2px solid var(--color-acento);
-}

@@ -72,6 +72,32 @@
     --sombra-formulario: 0 4px 15px rgba(0, 0, 0, 0.4);
     --sombra-tarjeta: 0 6px 14px rgba(0, 0, 0, 0.4);
 
+
+    /* Tamaños de tipografía base */
+    --font-size-chico: 0.75rem;
+    --font-size-medio: 1.25rem;
+    --font-size-small: 0.85rem;
+    --font-size-normal: 1.1rem;
+    --font-size-large: calc(var(--font-size-normal) * 1.5);
+    --font-size-gigante: calc(var(--font-size-normal) * 2.5);
+
+    /* Tipografías */
+    --fuente-principal: 'Share Tech Mono', monospace;
+    --fuente-secundaria: 'Roboto Mono', monospace;
+
+    /* Duraciones y Espaciados */
+    --tiempo-transicion: 0.3s;
+    --margen-base: 2rem;
+    --margen-small: 1rem;
+    --espaciado: 2rem;
+
+    /* Tamaño minimo de botones tactiles*/
+    --boton-tactil-min: 44px;
+    --boton-radio-chico: 4px;
+    --boton-radio-normal: 6px;
+    --boton-radio-grande: 12px;
+    --boton-radio-pastilla: 999px;
+    --borde-grosor: 0.25rem;
 }
 
 /* Tema claro
@@ -131,32 +157,6 @@
     margin: 0;
     padding: 0;
 
-
-    /* Tamaños de tipografía base */
-    --font-size-chico: 0.75rem;
-    --font-size-medio: 1.25rem;
-    --font-size-small: 0.85rem;
-    --font-size-normal: 1.1rem;
-    --font-size-large: calc(var(--font-size-normal) * 1.5);
-    --font-size-gigante: calc(var(--font-size-normal) * 2.5);
-
-    /* Tipografías */
-    --fuente-principal: 'Share Tech Mono', monospace;
-    --fuente-secundaria: 'Roboto Mono', monospace;
-
-    /* Duraciones y Espaciados */
-    --tiempo-transicion: 0.3s;
-    --margen-base: 2rem;
-    --margen-small: 1rem;
-    --espaciado: 2rem;
-
-    /* Tamaño minimo de botones tactiles*/
-    --boton-tactil-min: 44px;
-    --boton-radio-chico: 4px;
-    --boton-radio-normal: 6px;
-    --boton-radio-grande: 12px;
-    --boton-radio-pastilla: 999px;
-    --borde-grosor: 0.25rem;
 }
 
 /* 3. Utilidades (.sr-only)*/
@@ -375,6 +375,9 @@ h3 {
 .button {
     min-height: var(--boton-tactil-min);
     border-radius: var(--boton-radio-normal);
+    padding: 0;
+    font-size: var(--font-size-normal);
+    font-style: var(--color-texto-principal);
 }
 
 .button--primary {
@@ -383,7 +386,7 @@ h3 {
 }
 
 .button--secondary {
-    border: var(--color-acento);
+    border: 2px solid var(--color-acento);
     background-color: var(--color-superficie-elevada);
 }
 
@@ -427,10 +430,15 @@ h3 {
     }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .main--inicio::before {
-        transition: none;
-        animation: none;
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }
 

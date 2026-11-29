@@ -37,7 +37,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background-color: var(--color-superficie-elevada);
+    background-color: var(--color-fondo);
     border: 1px solid var(--color-borde);
     border-radius: 8px;
     padding: min(1.75rem, 3.5vw);
@@ -114,8 +114,9 @@ ul.descripcion-carta {
 
 @media (hover: hover) {
     .carta:hover {
-        transform: translateY(-8px) scale(1.03) rotate(1.5deg);
-        border-color: var(--color-acento);
+        transform: translateY(-8px) scale(1.03);
+        background-color: var(--color-superficie-elevada);
+        border: 1px solid var(--color-acento);
         box-shadow: 0 10px 20px var(--sombra-elevacion);
     }
 }
@@ -123,15 +124,4 @@ ul.descripcion-carta {
 
 .claro .header__theme-img {
     filter: none;
-}
-
-/* Efectos hover en enlaces */
-@media (hover: hover) {
-    .header__link:hover {
-        color: var(--color-acento);
-    }
-
-    .header__link:hover::after {
-        width: 100%;
-    }
 }

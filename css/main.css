@@ -9,6 +9,15 @@
 7. Media Queries Responsive 
 ==================================================*/
 
+.root {
+    --color-estrella: #fbbf24;
+}
+
+:root.claro {
+    --color-estrella: #fbbf24;
+    /*cambiar*/
+}
+
 /* 2. Reset */
 *,
 *::before,
@@ -569,7 +578,7 @@
 .archivo:hover {
     transform: translateY(-3px);
     border-color: var(--color-acento);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 6px 14px var(--color-borde);
 }
 
 .archivo__cabecera {
@@ -625,7 +634,7 @@
     border-radius: 6px;
     margin: 0.5rem 0;
     padding: 1.25rem 0;
-    border: 1px dashed var(--color-fondo);
+    border: 1px dashed var(--color-borde);
 }
 
 .archivo__miniatura .icono {
@@ -649,7 +658,7 @@
 }
 
 .archivo__pie .estrella {
-    color: #fbbf24;
+    color: var(--color-estrella);
     font-size: 0.9rem;
     margin-left: auto;
 }
@@ -735,7 +744,7 @@
     background-color: var(--color-superficie-elevada);
     border: 1px solid var(--color-borde);
     border-radius: 6px;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 6px 14px var(--color-borde);
 }
 
 .menu-contextual[hidden] {
@@ -778,16 +787,6 @@
 /* Modo claro (botón) */
 .claro .header__theme-img {
     filter: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    *,
-    *::before,
-    *::after {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-    }
 }
 
 /* 7. Media Queries Responsive */
