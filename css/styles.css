@@ -40,20 +40,6 @@
     gap: max(var(--margen-small), 1.3vw);
 }
 
-.footer {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-}
-
-.footer section {
-    flex: 1 1 200px;
-    margin: var(--margen-small);
-}
-
-
-
-
 /* Main */
 .main--inicio::before {
     content: "";

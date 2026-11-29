@@ -17,6 +17,7 @@
     10. Responsive (menú hamburguesa)
 ==================================================
 */
+
 /* Tema oscuro (principal) */
 :root {
     /* Superficies y Fondos */
@@ -70,33 +71,6 @@
     --sombra-elevacion: rgba(0, 0, 0, 0.5);
     --sombra-formulario: 0 4px 15px rgba(0, 0, 0, 0.4);
     --sombra-tarjeta: 0 6px 14px rgba(0, 0, 0, 0.4);
-
-    /* Tamaños de tipografía base */
-    --font-size-chico: 0.75rem;
-    --font-size-medio: 1.25rem;
-    --font-size-small: 0.85rem;
-    --font-size-normal: 1.1rem;
-    --font-size-large: calc(var(--font-size-normal) * 1.5);
-    --font-size-gigante: calc(var(--font-size-normal) * 2.5);
-
-    /* Tipografías */
-    --fuente-principal: 'Share Tech Mono', monospace;
-    --fuente-secundaria: 'Roboto Mono', monospace;
-
-    /* Duraciones y Espaciados */
-    --tiempo-transicion: 0.3s;
-    --margen-base: 2rem;
-    --margen-small: 1rem;
-    --espaciado: 2rem;
-
-    /* Tamaño minimo de botones tactiles*/
-    --boton-tactil-min: 44px;
-    --boton-radio-chico: 4px;
-    --boton-radio-normal: 6px;
-    --boton-radio-grande: 12px;
-    --boton-radio-pastilla: 999px;
-    --borde-grosor: 0.25rem;
-
 
 }
 
@@ -156,6 +130,33 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+
+
+    /* Tamaños de tipografía base */
+    --font-size-chico: 0.75rem;
+    --font-size-medio: 1.25rem;
+    --font-size-small: 0.85rem;
+    --font-size-normal: 1.1rem;
+    --font-size-large: calc(var(--font-size-normal) * 1.5);
+    --font-size-gigante: calc(var(--font-size-normal) * 2.5);
+
+    /* Tipografías */
+    --fuente-principal: 'Share Tech Mono', monospace;
+    --fuente-secundaria: 'Roboto Mono', monospace;
+
+    /* Duraciones y Espaciados */
+    --tiempo-transicion: 0.3s;
+    --margen-base: 2rem;
+    --margen-small: 1rem;
+    --espaciado: 2rem;
+
+    /* Tamaño minimo de botones tactiles*/
+    --boton-tactil-min: 44px;
+    --boton-radio-chico: 4px;
+    --boton-radio-normal: 6px;
+    --boton-radio-grande: 12px;
+    --boton-radio-pastilla: 999px;
+    --borde-grosor: 0.25rem;
 }
 
 /* 3. Utilidades (.sr-only)*/
@@ -185,7 +186,6 @@
     grid-area: footer;
 }
 
-/* 4. Layout */
 .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -199,7 +199,7 @@
 }
 
 
-/* 6 Elementos generales */
+/* 5 Elementos generales */
 
 body {
     background-color: var(--color-superficie);
@@ -227,7 +227,7 @@ h3 {
     font-family: var(--fuente-principal);
 }
 
-/*7 Seccion completa del header */
+/*6 Seccion completa del header */
 .header {
     display: flex;
     justify-content: space-between;
@@ -306,7 +306,6 @@ h3 {
     display: none;
 }
 
-/*Menu de hamburguesa*/
 .header__theme {
     display: flex;
     background: none;
@@ -320,38 +319,33 @@ h3 {
 
 }
 
-.header__theme-img {
-    filter: invert(1);
-}
 
-/* Modo claro (botón) */
-.claro .header__theme-img {
-    filter: none;
-}
-
-:focus-visible {
-    outline: var(--borde-grosor) solid var(--color-foco);
-    border-radius: var(--boton-radio-normal);
-}
-
-/* 8.- Footer */
+/* 7.- Footer */
 .footer {
     background-color: var(--color-superficie);
     border-top: 0.1rem solid var(--color-borde);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
     padding: min(2rem, 4vw);
     font-family: var(--fuente-secundaria);
     text-align: left;
     transition: background-color var(--tiempo-transicion) ease, border-color var(--tiempo-transicion) ease;
 }
 
-.footer_titulo {
+.footer__seccion {
+    flex: 1 1 200px;
+    margin: var(--margen-small);
+}
+
+.footer__titulo {
     font-family: var(--fuente-principal);
     font-size: var(--font-size-large);
     color: var(--color-texto-principal);
     margin-bottom: var(--margen-small);
 }
 
-.footer_lista {
+.footer__lista {
     list-style: none;
     display: grid;
     gap: calc(var(--margen-small) / 2);
@@ -377,7 +371,7 @@ h3 {
 }
 
 
-/*10 BOTONESSSSSS*/
+/*8 BOTONESSSSSS*/
 .button {
     min-height: var(--boton-tactil-min);
     border-radius: var(--boton-radio-normal);
@@ -406,7 +400,41 @@ h3 {
     cursor: not-allowed;
 }
 
-/* media para dispositivos responsivos*/
+/* 9. Interacción y accesibilidad (:focus-visible, hover, reduced-motion, tema)*/
+
+.header__theme-img {
+    filter: invert(1);
+}
+
+/* Modo claro (botón) */
+.claro .header__theme-img {
+    filter: none;
+}
+
+:focus-visible {
+    outline: var(--borde-grosor) solid var(--color-foco);
+    border-radius: var(--boton-radio-normal);
+}
+
+@media (hover:hover) {
+
+    .header__link:hover {
+        background-color: var(--color-superficie-elevada);
+    }
+
+    .footer__link:hover {
+        background-color: var(--color-superficie-elevada);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .main--inicio::before {
+        transition: none;
+        animation: none;
+    }
+}
+
+/* 10 media para dispositivos responsivos*/
 @media (max-width: 1023px) {
     .header {
         position: relative;
@@ -499,16 +527,5 @@ h3 {
 
     .main--inicio {
         padding: min(6rem, 9vw) min(2rem, 3vw);
-    }
-}
-
-@media (hover:hover) {
-
-    .header__link:hover {
-        background-color: var(--color-superficie-elevada);
-    }
-
-    .footer__link:hover {
-        background-color: var(--color-superficie-elevada);
     }
 }
