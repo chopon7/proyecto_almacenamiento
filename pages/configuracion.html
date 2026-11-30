@@ -1,42 +1,43 @@
 <!DOCTYPE html>
 <html lang="es">
 
-<!-- Head con información basica COMPLETADO-->
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="canonical" href="https://temudrive/configuracion">
-
     <link rel="icon" type="image/jpeg" href="../assets/icons/Icono_logo.jpg">
-    <title>Temu Drive - Configuración</title>
+    <title>Temu Drive | Configuración</title>
 
     <meta name="description"
-        content="Inicia sesión en Temu Drive, la mejor web para almacenar tus archivos en la nube de manera segura y confiable.">
-    <meta name="Keywords" content="HTML, CSS, almacenamiento en la nube">
+        content="Cambia tu nombre, correo, contraseña, tema y plan de Temu Drive, descarga tus datos o elimina tu cuenta.">
     <meta name="robots" content="noindex, nofollow">
 
+    <!-- Orden: lo general primero, lo de la página al final (la cascada gana con lo último) -->
     <link rel="stylesheet" href="../css/base.css">
-    <!-- Esta parte se aclara cuando se tenga css de configuracion
-    <link rel="stylesheet" href="../css/formulario-usuario.css">
-    -->
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/configuracion.css">
 </head>
 
 <body id="body" class="layout">
-    <!-- Header  -->
+
+    <!-- Barra de navegación, donde esta la barra de busqueda de archivos-->
     <header class="header">
-        <!-- Icono de la empresa que va hasta la izquierda-->
-        <div class="header__brand">
-            <img class="header__logo-img" src="../assets/img/Icono_logo.webp" alt="Logo Temu Drive" width="50"
-                height="50">
-            <h2 class="header__logo-text">Temu Drive</h2>
+
+        <!-- Logo de la pagina y nombre de la pagina -->
+        <div>
+            <a class="header__brand" href="../index.html">
+                <img class="header__logo-img" src="../assets/img/Icono_logo.webp" alt="Logo Temu Drive" width="50"
+                    height="50">
+                <h2 class="header__logo-text">Temu Drive</h2>
+            </a>
         </div>
 
         <!-- Barra de busqueda -->
         <div class="header__barra">
-            <input class="header__barra--input" type="search" placeholder="¿Qué buscamos hoy?">
-            <button class="header__barra-boton" type="button">
+            <label for="buscador-archivos" class="sr-only">Buscar archivos</label>
+            <input id="buscador-archivos" class="header__barra--input" type="search" placeholder="¿Qué buscamos hoy?"
+                aria-label="Buscar archivos">
+            <button class="header__barra--boton" type="button" aria-label="Ejecutar búsqueda">
                 <img class="header__boton--img" src="../assets/icons/icon_utils/Icono_buscar.webp" width="26"
                     height="26" alt="buscar">
             </button>
@@ -44,89 +45,359 @@
 
         <!-- Botones de configuracion, cambio de tema y cuenta-->
         <div class="header__botones">
-            <!-- Boton de cambiar de tema-->
-            <button class="header__theme" type="button" aria-expanded="false" aria-label="Cuenta">
+            <button class="header__theme" type="button" aria-expanded="false" aria-label="Cambiar tema">
                 <img class="header__theme-img" src="../assets/icons/modo_claro.png" width="26" height="26"
                     alt="cambiar tema">
             </button>
 
-            <!-- Boton de informacion de cuenta (contiene  configuracion adentro)-->
             <div class="header__cuenta">
-                <button class="header__cuenta-boton" type="button">
+                <button class="header__cuenta-boton" type="button" aria-expanded="false"
+                    aria-label="Opciones de cuenta">
                     <img class="header__boton--img" src="../assets/icons/icon_utils/Icono_usuario.webp" width="26"
                         height="26" alt="cuenta">
                 </button>
                 <div class="header__cuenta-opciones">
                     <ul class="header__cuenta-lista">
                         <li class="header__cuenta-item">
-                            <img class="header__cuenta-icono" src="../assets/icons/icon_utils/Icono_usuario.webp"
-                                width="26" height="26" alt="usuario">
-                            <a class="header__cuenta-link" href="#">Mi Perfil</a>
+                            <a class="header__cuenta-link" href="#"><img class="header__cuenta-icono"
+                                    src="../assets/icons/icon_utils/Icono_usuario.ico" width="26" height="26"
+                                    alt="usuario">Mi Perfil</a>
                         </li>
                         <li class="header__cuenta-item">
-                            <img class="header__cuenta-icono" src="../assets/icons/icon_utils/Icono_configuracion.webp"
-                                width="26" height="26" alt="configuracion">
-                            <a class="header__cuenta-link" href="#">Configuración</a>
+                            <a class="header__cuenta-link" href="#"><img class="header__cuenta-icono"
+                                    src="../assets/icons/icon_utils/Icono_ajustes.ico" width="26" height="26"
+                                    alt="configuracion">Configuración</a>
                         </li>
-                        <li class="header__cuenta-item" id="cerrar sesion">
-                            <img class="header__cuenta-icono" src="../assets/icons/icon_utils/Icono_cerrar_sesion.webp"
-                                width="26" height="26" alt="cerrar sesion">
-                            <a class="header__cuenta-link" href="#">Cerrar sesión</a>
+                        <li class="header__cuenta-item">
+                            <a class="header__cuenta-link" href="../index.html"><img class="header__cuenta-icono"
+                                    src="../assets/icons/icon_utils/Icono_cerrar_sesion.ico" width="26" height="26"
+                                    alt="cerrar sesion">Cerrar sesión</a>
                         </li>
                     </ul>
                 </div>
             </div>
-
         </div>
     </header>
 
+    <main class="main configuracion">
+        <a class="configuracion__volver" href="main.html">← Volver a Mi unidad</a>
+        <h1 class="configuracion__titulo">Configuración</h1>
 
-    <!-- Main -->
-    <main class="main">
-        <!-- Esto le da forma de cuadro a los labels-->
-        <article class="main__configuracion">
-            <h1 class="titulo">Configuración</h1>
+        <div class="ajustes">
 
-            <!-- Configuraciones a realizar, tema por default, -->
-            <section class="main__perfil-usuario">
-                <img class="main__perfil-usuario-img" src="../assets/icons/icon_utils/Icono_usuario.webp" width="100"
-                    height="100" alt="usuario">
-                <!-- Aqui se agrega todo lo de cambios de las imagenes de perfil-->
-                <button class="main__perfil-usuario-boton" type="button">Cambiar foto de perfil</button>
+            <!-- Foto de perfil -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-foto" aria-expanded="false"
+                        aria-controls="panel-foto">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_usuario.webp" alt="" width="26"
+                            height="26">
+                        <span class="ajuste__nombre">Foto de perfil</span>
+                        <span class="ajuste__resumen" id="resumen-foto">Sin foto</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-foto" role="region" aria-labelledby="boton-foto" hidden>
+                    <form class="ajuste__form" id="form-foto" novalidate>
+                        <div class="ajuste__foto">
+                            <img class="ajuste__vista-previa" id="vista-previa-foto"
+                                src="../assets/icons/icon_utils/Icono_usuario.webp"
+                                alt="Vista previa de tu foto de perfil" width="96" height="96">
+                            <div class="campo">
+                                <label for="campo-foto">Elige una imagen</label>
+                                <input type="file" id="campo-foto" name="foto" accept="image/*"
+                                    aria-describedby="ayuda-foto">
+                                <span class="campo__ayuda" id="ayuda-foto">JPG, PNG o WebP de hasta 2 MB.</span>
+                            </div>
+                        </div>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cancelar</button>
+                            <button class="button button--primary" type="submit">Guardar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
 
-            <section class="main__cambiar-nombre">
-                <button class="main__cambiar-nombre-boton" type="button">Nombre de usuario</button>
+            <!-- Nombre de usuario -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-nombre" aria-expanded="false"
+                        aria-controls="panel-nombre">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_editar.webp" alt="" width="26"
+                            height="26">
+                        <span class="ajuste__nombre">Nombre de usuario</span>
+                        <span class="ajuste__resumen" id="resumen-nombre">…</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-nombre" role="region" aria-labelledby="boton-nombre" hidden>
+                    <form class="ajuste__form" id="form-nombre" novalidate>
+                        <div class="campo">
+                            <label for="campo-nombre">Nombre de usuario</label>
+                            <input type="text" id="campo-nombre" name="nombre_usuario" autocomplete="username"
+                                minlength="3" maxlength="50" aria-describedby="ayuda-nombre">
+                            <span class="campo__ayuda" id="ayuda-nombre">Mínimo 3 caracteres.</span>
+                        </div>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cancelar</button>
+                            <button class="button button--primary" type="submit">Guardar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
-            <section class="main__cambiar-correo">
-                <button class="main__cambiar-correo-boton" type="button">Correo electrónico</button>
+
+            <!-- Correo electrónico -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-correo" aria-expanded="false"
+                        aria-controls="panel-correo">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_info.webp" alt="" width="26"
+                            height="26">
+                        <span class="ajuste__nombre">Correo electrónico</span>
+                        <span class="ajuste__resumen" id="resumen-correo">…</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-correo" role="region" aria-labelledby="boton-correo" hidden>
+                    <form class="ajuste__form" id="form-correo" novalidate>
+                        <div class="campo">
+                            <label for="campo-correo">Nuevo correo</label>
+                            <input type="email" id="campo-correo" name="correo" autocomplete="email">
+                        </div>
+                        <div class="campo">
+                            <label for="campo-correo-contrasenia">Tu contraseña (para confirmar)</label>
+                            <input type="password" id="campo-correo-contrasenia" name="contrasenia"
+                                autocomplete="current-password">
+                        </div>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cancelar</button>
+                            <button class="button button--primary" type="submit">Guardar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
-            <section class="main__cambiar-contrasenia">
-                <button class="main__cambiar-contrasenia-boton" type="button">Contraseña</button>
+
+            <!-- Contraseña -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-contrasenia" aria-expanded="false"
+                        aria-controls="panel-contrasenia">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_importante.webp" alt=""
+                            width="26" height="26">
+                        <span class="ajuste__nombre">Contraseña</span>
+                        <span class="ajuste__resumen" id="resumen-contrasenia">••••••••</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-contrasenia" role="region" aria-labelledby="boton-contrasenia"
+                    hidden>
+                    <form class="ajuste__form" id="form-contrasenia" novalidate data-paso="1">
+                        <!-- Paso 1: confirmar la contraseña actual -->
+                        <div class="ajuste__paso" data-paso="1">
+                            <div class="campo">
+                                <label for="campo-actual">Contraseña actual</label>
+                                <input type="password" id="campo-actual" name="actual" autocomplete="current-password">
+                            </div>
+                        </div>
+
+                        <!-- Paso 2: aparece cuando la actual es correcta -->
+                        <div class="ajuste__paso" data-paso="2" hidden>
+                            <div class="campo">
+                                <label for="campo-nueva">Nueva contraseña</label>
+                                <input type="password" id="campo-nueva" name="nueva" autocomplete="new-password"
+                                    aria-describedby="ayuda-nueva">
+                                <span class="campo__ayuda" id="ayuda-nueva">Mínimo 8 caracteres, con al menos una
+                                    letra y un número.</span>
+                            </div>
+                            <div class="campo">
+                                <label for="campo-repetir">Repetir nueva contraseña</label>
+                                <input type="password" id="campo-repetir" name="repetir" autocomplete="new-password">
+                            </div>
+                        </div>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cancelar</button>
+                            <button class="button button--primary" type="submit">Continuar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
-            <section class="main__cambiar-tema">
-                <button class="main__cambiar-tema-boton" type="button">Tema de la página</button>
+
+            <!-- Tema de la página -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-tema" aria-expanded="false"
+                        aria-controls="panel-tema">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_ajustes.webp" alt="" width="26"
+                            height="26">
+                        <span class="ajuste__nombre">Tema de la página</span>
+                        <span class="ajuste__resumen" id="resumen-tema">Oscuro</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-tema" role="region" aria-labelledby="boton-tema" hidden>
+                    <form class="ajuste__form" id="form-tema" novalidate>
+                        <fieldset class="ajuste__opciones">
+                            <legend>Elige cómo se ve Temu Drive</legend>
+                            <label class="ajuste__opcion"><input type="radio" name="tema" value="oscuro" checked>
+                                Oscuro</label>
+                            <label class="ajuste__opcion"><input type="radio" name="tema" value="claro"> Claro</label>
+                            <label class="ajuste__opcion"><input type="radio" name="tema" value="sistema"> Igual que mi
+                                sistema</label>
+                        </fieldset>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cerrar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
-            <section class="main__cambiar-paquete">
-                <button class="main__cambiar-paquete-boton" type="button">Paquete de servicios</button>
+
+            <!-- Paquete de servicios -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-paquete" aria-expanded="false"
+                        aria-controls="panel-paquete">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_almacenamiento.webp" alt=""
+                            width="26" height="26">
+                        <span class="ajuste__nombre">Paquete de servicios</span>
+                        <span class="ajuste__resumen" id="resumen-paquete">…</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-paquete" role="region" aria-labelledby="boton-paquete" hidden>
+                    <div class="ajuste__form">
+                        <p>Tu plan actual es <strong id="plan-actual">…</strong>.</p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cerrar</button>
+                            <a class="button button--primary" href="ofertas-y-paquetes.html">Cambiar plan</a>
+                        </div>
+                    </div>
+                </div>
             </section>
-            <section class="main__cambiar-verificacion">
-                <button class="main__cambiar-verificacion-boton" type="button">Opciones de verificación</button>
+
+            <!-- Opciones de verificación -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-verificacion" aria-expanded="false"
+                        aria-controls="panel-verificacion">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_notificaciones.webp" alt=""
+                            width="26" height="26">
+                        <span class="ajuste__nombre">Opciones de verificación</span>
+                        <span class="ajuste__resumen" id="resumen-verificacion">Desactivada</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-verificacion" role="region" aria-labelledby="boton-verificacion"
+                    hidden>
+                    <form class="ajuste__form" id="form-verificacion" novalidate>
+                        <label class="interruptor">
+                            <input class="interruptor__input" type="checkbox" role="switch" name="dos_pasos">
+                            <span class="interruptor__texto">Verificación en dos pasos</span>
+                            <span class="interruptor__estado" aria-hidden="true"></span>
+                        </label>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cancelar</button>
+                            <button class="button button--primary" type="submit">Guardar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
-            <section class="main__cambiar-seguridad">
-                <button class="main__cambiar-seguridad-boton" type="button">Opciones de seguridad</button>
-                <!-- Aqui se agregan las opciones de seguridad de como se guardan los archivos, si se les agrega una encriptación extra y muchas más metodologias según sea su paquete seleccionado-->
+
+            <!-- Opciones de seguridad -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-seguridad" aria-expanded="false"
+                        aria-controls="panel-seguridad">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_importante.webp" alt=""
+                            width="26" height="26">
+                        <span class="ajuste__nombre">Opciones de seguridad</span>
+                        <span class="ajuste__resumen" id="resumen-seguridad">Según tu plan</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-seguridad" role="region" aria-labelledby="boton-seguridad" hidden>
+                    <form class="ajuste__form" id="form-seguridad" novalidate>
+                        <label class="interruptor">
+                            <input class="interruptor__input" type="checkbox" role="switch" name="cifrado_extra"
+                                aria-describedby="ayuda-cifrado">
+                            <span class="interruptor__texto">Cifrado extra de archivos</span>
+                            <span class="interruptor__estado" aria-hidden="true"></span>
+                        </label>
+                        <p class="campo__ayuda" id="ayuda-cifrado">Disponible en los planes Pro y Master.</p>
+                        <label class="interruptor">
+                            <input class="interruptor__input" type="checkbox" role="switch" name="aviso_acceso">
+                            <span class="interruptor__texto">Avisarme por correo de cada inicio de sesión</span>
+                            <span class="interruptor__estado" aria-hidden="true"></span>
+                        </label>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cancelar</button>
+                            <button class="button button--primary" type="submit">Guardar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
-            <section class="main__descargar-informacion">
-                <button class="main__descargar-informacion-boton" type="button">Descargar información de la
-                    cuenta</button>
+
+            <!-- Descargar información -->
+            <section class="ajuste">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-descargar" aria-expanded="false"
+                        aria-controls="panel-descargar">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_descargar.webp" alt=""
+                            width="26" height="26">
+                        <span class="ajuste__nombre">Descargar información</span>
+                        <span class="ajuste__resumen" id="resumen-descargar">Archivo .json</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-descargar" role="region" aria-labelledby="boton-descargar" hidden>
+                    <div class="ajuste__form">
+                        <p>Descarga un archivo <code>.json</code> con los datos de tu cuenta: nombre, correo, plan y
+                            la lista de tus archivos.</p>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cerrar</button>
+                            <button class="button button--primary" type="button" id="boton-descargar">Descargar mis
+                                datos</button>
+                        </div>
+                    </div>
+                </div>
             </section>
-            <section class="main__eliminar-cuenta">
-                <button class="main__eliminar-cuenta-boton" type="button">Eliminar cuenta</button>
+
+            <!-- Eliminar cuenta -->
+            <section class="ajuste ajuste--peligro">
+                <h2 class="ajuste__titulo">
+                    <button class="ajuste__boton" type="button" id="boton-eliminar" aria-expanded="false"
+                        aria-controls="panel-eliminar">
+                        <img class="ajuste__icono" src="../assets/icons/icon_utils/Icono_papelera.webp" alt=""
+                            width="26" height="26">
+                        <span class="ajuste__nombre">Eliminar cuenta</span>
+                        <span class="ajuste__resumen" id="resumen-eliminar">Para siempre</span>
+                    </button>
+                </h2>
+                <div class="ajuste__panel" id="panel-eliminar" role="region" aria-labelledby="boton-eliminar" hidden>
+                    <form class="ajuste__form" id="form-eliminar" novalidate>
+                        <p class="ajuste__aviso"><span aria-hidden="true">⚠</span> Esto borra tu cuenta y
+                            <strong>todos tus archivos</strong>. No se puede deshacer.
+                        </p>
+                        <div class="campo">
+                            <label for="campo-confirmar-nombre">Escribe tu nombre de usuario para confirmar</label>
+                            <input type="text" id="campo-confirmar-nombre" name="confirmar" autocomplete="off">
+                        </div>
+                        <p class="mensaje" role="status" aria-live="polite"></p>
+                        <div class="ajuste__acciones">
+                            <button class="button button--secondary ajuste__cancelar" type="button">Cancelar</button>
+                            <button class="button button--peligro" type="submit" disabled>Eliminar para siempre</button>
+                        </div>
+                    </form>
+                </div>
             </section>
-        </article>
+        </div>
     </main>
-    <script type="module" src="../js/main.js"></script>
+
+    <footer class="footer">
+        <p class="footer__texto">Temu Drive · Almacenamiento en la nube</p>
+    </footer>
+
+    <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <script type="module" src="../js/comun-app.js"></script>
+    <script type="module" src="../js/configuracion.js"></script>
 </body>
 
 </html>

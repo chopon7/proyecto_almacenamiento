@@ -1,0 +1,356 @@
+/* admin.css — el panel de administración: pages/admin/index.html,
+   usuarios.html y planes.html (de B). Reutiliza base.css: aquí solo va
+   lo propio del panel. Las clases de tabla (.tabla*) sirven para
+   Usuarios y para Planes.
+
+   ÍNDICE
+   1. Layout: menú a la izquierda, contenido a la derecha
+   2. Header del panel
+   3. Menú lateral
+   4. Contenido y mensajes
+   5. Resumen (3 datos grandes)
+   6. Filtros de usuarios
+   7. Tablas (encabezado fijo, scroll solo de la tabla)
+   8. Hover y responsive
+*/
+
+/* 1. Layout: se agrega el área "menu" a la cuadrícula de base.css */
+.admin {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-areas:
+        "header header"
+        "menu   main"
+        "footer footer";
+}
+
+.admin__menu {
+    grid-area: menu;
+}
+
+/* 2. Header del panel */
+.admin__usuario {
+    margin-left: auto;
+    font-size: var(--font-size-small);
+}
+
+.admin__usuario strong {
+    color: var(--color-texto-principal);
+}
+
+/* 3. Menú lateral */
+.admin__menu {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--margen-base);
+    padding: var(--margen-small);
+    background-color: var(--color-superficie);
+    border-right: 0.1rem solid var(--color-borde-suave);
+}
+
+.admin__lista {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.admin__lista--abajo {
+    padding-top: var(--margen-small);
+    border-top: 0.1rem solid var(--color-borde-suave);
+}
+
+/* <a> y <button> se ven igual en el menú */
+.admin__link {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: var(--boton-tactil-min);
+    padding: 0.5rem 0.75rem;
+    border: none;
+    border-left: 0.25rem solid transparent;
+    border-radius: var(--boton-radio-chico);
+    background: none;
+    color: var(--color-texto-secundario);
+    font-family: var(--fuente-secundaria);
+    font-size: var(--font-size-normal);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--tiempo-transicion) ease, color var(--tiempo-transicion) ease;
+}
+
+/* Página actual: color, fondo Y barra a la izquierda (no solo color, D2) */
+.admin__link--actual,
+.admin__link[aria-current="page"] {
+    background-color: var(--color-superficie-elevada);
+    border-left-color: var(--color-acento);
+    color: var(--color-texto-principal);
+    font-weight: 600;
+}
+
+.admin__salir {
+    color: var(--color-error);
+}
+
+/* 4. Contenido */
+.admin__contenido {
+    background-color: var(--color-fondo);
+    padding: var(--margen-base);
+    display: flex;
+    flex-direction: column;
+    gap: var(--margen-base);
+}
+
+/* hidden tiene que ganarle al display: flex de arriba */
+.admin__contenido[hidden] {
+    display: none;
+}
+
+.admin__contenido h1 {
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+}
+
+/* Mensaje de estado ("Cargando…", errores). Vacío no ocupa lugar. */
+.estado:empty {
+    display: none;
+}
+
+.estado {
+    padding: 0.75rem var(--margen-small);
+    border-left: 0.25rem solid var(--color-acento);
+    border-radius: var(--boton-radio-chico);
+    background-color: var(--color-superficie);
+    font-size: var(--font-size-small);
+}
+
+.estado.error {
+    border-left-color: var(--color-error);
+    color: var(--color-error);
+}
+
+/* 5. Resumen */
+.resumen__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--margen-small);
+}
+
+.resumen__dato {
+    display: flex;
+    flex-direction: column-reverse;
+    /* el número arriba, la etiqueta abajo, sin cambiar el orden del HTML */
+    gap: 0.25rem;
+    padding: var(--margen-base) var(--margen-small);
+    background-color: var(--color-superficie);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-top: 0.3rem solid var(--color-acento);
+    border-radius: var(--boton-radio-grande);
+}
+
+.resumen__numero {
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-principal);
+    font-size: var(--font-size-gigante);
+    line-height: 1.1;
+}
+
+.resumen__etiqueta {
+    color: var(--color-texto-atenuado);
+    font-size: var(--font-size-small);
+}
+
+.accesos__botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--margen-small);
+}
+
+/* 6. Filtros de usuarios */
+.filtros-usuarios {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--margen-small);
+}
+
+.filtros-usuarios .campo:first-child {
+    flex: 1 1 18rem;
+}
+
+.filtros-usuarios .campo {
+    flex: 0 1 12rem;
+}
+
+.filtros-usuarios .button {
+    min-height: var(--boton-tactil-min);
+}
+
+/* 7. Tablas.
+   El contenedor tiene el scroll: en celular solo la tabla se mueve (D3),
+   y el encabezado se queda fijo arriba al bajar. */
+.tabla-contenedor {
+    overflow: auto;
+    max-height: 70vh;
+    background-color: var(--color-superficie);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-grande);
+}
+
+.tabla {
+    width: 100%;
+    min-width: 56rem;
+    border-collapse: collapse;
+    font-size: var(--font-size-small);
+}
+
+.tabla caption {
+    padding: var(--margen-small);
+    text-align: left;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-principal);
+    font-size: var(--font-size-normal);
+}
+
+.tabla th,
+.tabla td {
+    padding: 0.6rem 0.75rem;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 0.1rem solid var(--color-borde-suave);
+}
+
+.tabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--color-superficie-elevada);
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-principal);
+    white-space: nowrap;
+}
+
+/* El nombre de cada fila (th scope="row") */
+.tabla tbody th {
+    color: var(--color-texto-principal);
+    font-weight: 600;
+}
+
+.tabla tbody tr:nth-child(even) {
+    background-color: var(--color-fondo);
+}
+
+.tabla select {
+    min-height: 2.25rem;
+    padding: 0.3rem 0.5rem;
+    background-color: var(--color-superficie);
+    color: var(--color-texto-principal);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--boton-radio-chico);
+    font-family: var(--fuente-secundaria);
+}
+
+.fila-usuario__correo {
+    word-break: break-all;
+}
+
+.fila-usuario__espacio {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Estado de la cuenta: texto + punto de color (no solo color, D2).
+   El JS pone data-estado="activo" o "suspendido". */
+.fila-usuario__estado::before {
+    content: "● ";
+}
+
+.fila-usuario__estado[data-estado="activo"]::before {
+    color: var(--color-exito);
+}
+
+.fila-usuario__estado[data-estado="suspendido"] {
+    color: var(--color-aviso);
+}
+
+/* Fila de un usuario suspendido: atenuada */
+.fila-usuario--suspendido {
+    opacity: 0.7;
+}
+
+.fila-usuario__acciones {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+}
+
+.fila-usuario__acciones .button {
+    padding: 0.4rem 0.75rem;
+    font-size: var(--font-size-small);
+}
+
+.tabla-vacia {
+    padding: var(--margen-base);
+    text-align: center;
+    color: var(--color-texto-atenuado);
+}
+
+/* 8. Hover y responsive */
+@media (hover: hover) {
+    .admin__link:hover {
+        background-color: var(--color-superficie-elevada);
+        color: var(--color-acento);
+    }
+
+    .tabla tbody tr:hover {
+        background-color: var(--color-superficie-elevada);
+    }
+}
+
+/* Celular y tablet: el menú pasa arriba, en fila */
+@media (max-width: 767px) {
+    .admin {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr auto;
+        grid-template-areas:
+            "header"
+            "menu"
+            "main"
+            "footer";
+    }
+
+    .admin__menu {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        border-right: none;
+        border-bottom: 0.1rem solid var(--color-borde-suave);
+    }
+
+    .admin__lista,
+    .admin__lista--abajo {
+        flex-direction: row;
+        flex-wrap: wrap;
+        padding-top: 0;
+        border-top: none;
+    }
+
+    .admin__link {
+        width: auto;
+        border-left: none;
+        border-bottom: 0.25rem solid transparent;
+    }
+
+    .admin__link--actual,
+    .admin__link[aria-current="page"] {
+        border-bottom-color: var(--color-acento);
+    }
+
+    .admin__usuario {
+        display: none;
+    }
+
+    .admin__contenido {
+        padding: var(--margen-small);
+    }
+}

@@ -152,36 +152,4 @@
     }
 }
 
-/* Mensajes de error y validación */
-.campo {
-    display: grid;
-    gap: 2px;
-}
-
-.campo label {
-    font-size: var(--font-size-small);
-    color: var(--color-texto-atenuado);
-}
-
-.error-campo,
-.mensaje.error {
-    color: var(--color-error);
-    font-size: var(--font-size-small);
-    min-height: 1em;
-}
-
-.mensaje {
-    margin: 0;
-    font-size: var(--font-size-small);
-    color: var(--color-texto-atenuado);
-}
-
-input.invalido,
-select.invalido {
-    border: 2px solid var(--color-error);
-    padding-right: 2.5rem;
-    background-image: url(../assets/icons/icon_utils/Icono_importante.ico);
-    background-repeat: no-repeat;
-    background-position: right 0.75rem center;
-    background-size: 1.25rem;
-}
+/* .campo, .mensaje, .error-campo e .invalido se movieron a base.css (sección 8b) */

@@ -13,6 +13,7 @@
     6. Header 
     7. Footer
     8. Botones
+    8b. Campos y mensajes de formulario (.campo, .mensaje, .invalido)
     9. Interacción y accesibilidad (:focus-visible, hover, reduced-motion, tema)
     10. Responsive (menú hamburguesa)
 ==================================================
@@ -431,6 +432,90 @@ h3 {
 
 .button--cargando {
     cursor: not-allowed;
+}
+
+/* Peligro (eliminar): relleno rojo para que no se confunda con "Guardar".
+   Deshabilitado se ve apagado, no rojo. Va después de .button:disabled. */
+.button--peligro {
+    background-color: var(--color-error);
+    color: var(--color-texto-invertido);
+}
+
+.button--peligro:disabled {
+    background-color: transparent;
+    color: var(--color-texto-atenuado);
+    border-color: var(--color-borde);
+}
+
+/* 8b. Campos y mensajes de formulario (compartidos: registro, login,
+   configuración, panel y soporte). Antes vivían en formulario-usuario.css. */
+.campo {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.campo label {
+    font-size: var(--font-size-small);
+    color: var(--color-texto-principal);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    width: 100%;
+    min-height: var(--boton-tactil-min);
+    padding: 0.6rem 0.8rem;
+    background-color: var(--color-superficie);
+    color: var(--color-texto-principal);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--boton-radio-chico);
+    font-family: var(--fuente-secundaria);
+    font-size: var(--font-size-small);
+    transition: border-color var(--tiempo-transicion) ease;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    border-color: var(--color-acento);
+}
+
+.campo__ayuda {
+    font-size: var(--font-size-chico);
+    color: var(--color-texto-atenuado);
+}
+
+.mensaje {
+    margin: 0;
+    font-size: var(--font-size-small);
+    color: var(--color-texto-atenuado);
+}
+
+.error-campo,
+.mensaje.error {
+    color: var(--color-error);
+    font-size: var(--font-size-small);
+    min-height: 1em;
+}
+
+/* Éxito: color Y símbolo, para no depender solo del color (D2) */
+.mensaje.exito {
+    color: var(--color-exito);
+}
+
+.mensaje.exito::before {
+    content: "✓ ";
+}
+
+input.invalido,
+select.invalido,
+textarea.invalido {
+    border: 2px solid var(--color-error);
+    padding-right: 2.5rem;
+    background-image: url(../assets/icons/icon_utils/Icono_importante.ico);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.25rem;
 }
 
 /* 9. Interacción y accesibilidad (:focus-visible, hover, reduced-motion, tema)*/
