@@ -30,6 +30,10 @@
 
 /* Tema oscuro (principal) */
 :root {
+    /* Controles nativos (lista del <select>, barras de scroll, calendario)
+       en oscuro. Sin esto, el navegador los dibuja blancos. */
+    color-scheme: dark;
+
     /* Superficies y Fondos */
     --color-fondo: #252528;
     --color-superficie: #1e1e1e;
@@ -115,6 +119,9 @@
    - Grises "zinc" (la misma familia que el tema oscuro: #27272a = zinc-800)
    - Verde "emerald" (la misma familia que el verde de los iconos #34D399) */
 :root.claro {
+    /* Controles nativos en claro (cambia junto con la clase .claro) */
+    color-scheme: light;
+
     --color-fondo: #f4f4f5;
     /* zinc-100 */
     --color-superficie: #ffffff;
@@ -297,6 +304,7 @@ h3 {
     display: block;
     width: 0;
     height: 2px;
+    /*Se deja asi por que es inecesario ponerlo en variable*/
     background-color: var(--color-acento);
     transition: width var(--tiempo-transicion) ease;
     position: absolute;
@@ -388,7 +396,7 @@ h3 {
     display: inline-block;
     padding: max(0.8rem, 1vw) max(1.5rem, 2vw);
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--boton-radio-normal);
     font-weight: bold;
     text-align: center;
     cursor: pointer;
@@ -418,7 +426,6 @@ h3 {
 
 .button:disabled {
     background-color: var(--color-acento);
-    opacity: -1;
     cursor: not-allowed;
 }
 

@@ -185,9 +185,3 @@ select.invalido {
     background-position: right 0.75rem center;
     background-size: 1.25rem;
 }
-
-select {
-    padding: 0.5rem;
-    border: 1px solid var(--color-borde);
-    border-radius: 4px;
-}
