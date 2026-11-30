@@ -17,6 +17,16 @@
     10. Responsive (menú hamburguesa)
 ==================================================
 */
+@font-face {
+    font-family: IBM Plex Sans;
+    src: url(../assets/fonts/IBMPlexSans-VariableFont_wdth\,wght.ttf);
+
+}
+
+@font-face {
+    font-family: 'Share Tech Mono';
+    src: url(../assets/fonts/ShareTechMono-Regular.ttf);
+}
 
 /* Tema oscuro (principal) */
 :root {
@@ -83,7 +93,7 @@
 
     /* Tipografías */
     --fuente-principal: 'Share Tech Mono', monospace;
-    --fuente-secundaria: 'Roboto Mono', monospace;
+    --fuente-secundaria: 'IBM Plex Sans';
 
     /* Duraciones y Espaciados */
     --tiempo-transicion: 0.3s;
@@ -97,7 +107,8 @@
     --boton-radio-normal: 6px;
     --boton-radio-grande: 12px;
     --boton-radio-pastilla: 999px;
-    --borde-grosor: 0.25rem;
+    --borde-grosor-foco: 0.25rem;
+    --boton-grosor-min: 2px;
 }
 
 /* Tema claro
@@ -310,11 +321,11 @@ h3 {
     display: flex;
     background: none;
     border: none;
-    padding: 6px;
+    padding: var(--boton-radio-chico);
     margin-left: min(2rem, 4vw);
-    min-height: var(--min-boton-tactil);
-    min-width: var(--min-boton-tactil);
-    border-radius: 6px;
+    min-height: var(--boton-tactil-min);
+    min-width: var(--boton-tactil-min);
+    border-radius: var(--boton-radio-chico);
     cursor: pointer;
 
 }
@@ -373,29 +384,41 @@ h3 {
 
 /*8 BOTONESSSSSS*/
 .button {
-    min-height: var(--boton-tactil-min);
-    border-radius: var(--boton-radio-normal);
-    padding: 0;
-    font-size: var(--font-size-normal);
-    font-style: var(--color-texto-principal);
+    text-decoration: none;
+    display: inline-block;
+    padding: max(0.8rem, 1vw) max(1.5rem, 2vw);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+    font-family: var(--fuente-principal);
+    transition: transform var(--tiempo-transicion) ease, background-color var(--tiempo-transicion) ease;
 }
 
 .button--primary {
     background-color: var(--color-acento);
-
+    color: var(--color-texto-invertido);
 }
 
 .button--secondary {
-    border: 2px solid var(--color-acento);
     background-color: var(--color-superficie-elevada);
+    border-color: var(--color-borde);
+    color: var(--color-texto-principal);
+}
+
+.button:active {
+    transform: scale(0.97);
 }
 
 .button--peligro {
-    border: var(--color-error);
+    border: var(--boton-grosor-min) solid var(--color-error);
+
 }
 
 .button:disabled {
-
+    background-color: var(--color-acento);
+    opacity: -1;
     cursor: not-allowed;
 }
 
@@ -415,18 +438,25 @@ h3 {
 }
 
 :focus-visible {
-    outline: var(--borde-grosor) solid var(--color-foco);
-    border-radius: var(--boton-radio-normal);
+    outline: var(--borde-grosor-foco) solid var(--color-foco);
+    outline-offset: var(--boton-grosor-min);
 }
 
-@media (hover:hover) {
+@media (hover: hover) {
 
-    .header__link:hover {
-        background-color: var(--color-superficie-elevada);
-    }
-
+    .header__link:hover,
+    .category-card__link:hover,
     .footer__link:hover {
         background-color: var(--color-superficie-elevada);
+        color: var(--color-acento);
+    }
+
+    .header__link:hover::after {
+        width: 100%;
+    }
+
+    .button:hover {
+        transform: scale(1.03);
     }
 }
 
@@ -435,10 +465,12 @@ h3 {
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+
+    .button:hover,
+    .button:active {
+        transform: none;
     }
 }
 
@@ -450,6 +482,8 @@ h3 {
     }
 
     .header__burger {
+        height: var(--boton-tactil-min);
+        width: var(--boton-tactil-min);
         display: flex;
         background: none;
         border: none;
@@ -468,7 +502,7 @@ h3 {
         width: 26px;
         height: 3px;
         background-color: var(--color-texto-secundario);
-        border-radius: var(--borde-grosor);
+        border-radius: var(--borde-grosor-foco);
         transition: transform var(--tiempo-transicion), opacity var(--tiempo-transicion);
     }
 
@@ -495,7 +529,6 @@ h3 {
         flex-direction: column;
         align-items: flex-end;
         border-radius: 10%;
-        /* TODO: modificar aqui por variable radio*/
         gap: max(1rem, 2vw);
         padding: max(1rem, 2vw) 1rem;
     }
@@ -522,18 +555,10 @@ h3 {
     .header {
         padding: max(1rem, 2.5vw);
     }
-
-    .main--inicio {
-        padding: min(4rem, 10vw) max(1rem, 2.5vw);
-    }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
     :root {
         --margen-base: 1.3rem;
-    }
-
-    .main--inicio {
-        padding: min(6rem, 9vw) min(2rem, 3vw);
     }
 }

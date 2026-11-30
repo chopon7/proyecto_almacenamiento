@@ -1,13 +1,3 @@
-/*==================================================
-ÍNDICE
-1. Variables CSS
-2. Reset
-3. Asignación de áreas del Grid
-4. Layout
-5. Componentes BEM
-6. Media Queries Interactivas / Accesibilidad
-7. Media Queries Responsive
-==================================================*/
 @font-face {
     font-family: Roboto-Medium;
     src: url(../assets/fonts/Roboto-Medium.ttf);
@@ -102,31 +92,47 @@
     border-radius: 12px;
 }
 
-/* Botones */
-.button {
-    text-decoration: none;
-    display: inline-block;
-    padding: max(0.8rem, 1vw) max(1.5rem, 2vw);
-    border: 1px solid transparent;
-    border-radius: 6px;
-    font-weight: bold;
-    text-align: center;
-    cursor: pointer;
-    font-family: var(--fuente-principal);
-    transition: transform var(--tiempo-transicion) ease, background-color var(--tiempo-transicion) ease;
+
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+    }
+
+    .main--inicio::before {
+        background-attachment: scroll;
+    }
+
+    .button:hover,
+    .button:active {
+        transform: none;
+    }
 }
 
-.button--primary {
-    background-color: var(--color-acento);
-    color: var(--color-texto-invertido);
+/* Responsive */
+@media (max-width: 767px) {
+    :root {
+        --margen-base: 1rem;
+    }
+
+    .header {
+        padding: max(1rem, 2.5vw);
+    }
+
+    .main--inicio {
+        padding: min(4rem, 10vw) max(1rem, 2.5vw);
+    }
 }
 
-.button--secondary {
-    background-color: var(--color-superficie-elevada);
-    border-color: var(--color-borde);
-    color: var(--color-texto-principal);
-}
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root {
+        --margen-base: 1.3rem;
+    }
 
-.button:active {
-    transform: scale(0.97);
+    .main--inicio {
+        padding: min(6rem, 9vw) min(2rem, 3vw);
+    }
 }

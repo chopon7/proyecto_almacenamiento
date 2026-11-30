@@ -44,7 +44,7 @@
     color: var(--color-texto-principal);
     font-family: var(--fuente-secundaria);
     border-radius: 4px;
-    transition: border-color 0.2s ease, background-color var(--tiempo-transicion) ease, color var(--tiempo-transicion) ease;
+    transition: border-color var(--tiempo-transicion) ease, background-color var(--tiempo-transicion) ease, color var(--tiempo-transicion) ease;
 }
 
 .formulario-input:focus {
@@ -152,10 +152,6 @@
     }
 }
 
-.claro .header__theme-img {
-    filter: none;
-}
-
 /* Mensajes de error y validación */
 .campo {
     display: grid;
@@ -184,7 +180,7 @@ input.invalido,
 select.invalido {
     border: 2px solid var(--color-error);
     padding-right: 2.5rem;
-    background-image: var(--color-error);
+    background-image: url(../assets/icons/icon_utils/Icono_importante.ico);
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 1.25rem;
