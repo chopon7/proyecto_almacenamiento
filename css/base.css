@@ -4,29 +4,40 @@
    Ver MANUAL_CORRECCIONES_proyecto_almacenamiento.md, capítulo 2.
 
     ==================================================
-    ÍNDICE base.css                                             Linea 7
-    1. Variables (oscuro y .claro)                              Linea 21
-    2. Reset                                                    Linea
+    ÍNDICE base.css  (busca cada título con Ctrl+F; los números de línea
+                      se quitaron porque cambian con cada edición)
+    0. Fuentes (@font-face)
+    1. Variables (oscuro y .claro): colores, tamaños, fuentes, tiempos y radios
+    2. Reset
     3. Utilidades (.sr-only)
     4. Layout y áreas del Grid
     5. Elementos generales (body, h1-h3, a, listas)
     6. Header 
     7. Footer
-    8. Botones
+    8. Botones (.button, --primary, --secondary, --peligro, :disabled, --cargando)
     8b. Campos y mensajes de formulario (.campo, .mensaje, .invalido)
     9. Interacción y accesibilidad (:focus-visible, hover, reduced-motion, tema)
     10. Responsive (menú hamburguesa)
 ==================================================
 */
+/* 0. Fuentes (capítulo 3, opción A: títulos mono y texto sans-serif).
+   Share Tech Mono da la identidad "técnica" en logo, títulos y botones;
+   IBM Plex Sans se lee mejor en párrafos largos (privacidad, términos).
+   Archivos propios en assets/fonts/: funcionan sin internet.
+   font-display: swap → el texto se ve con la fuente de respaldo mientras carga. */
 @font-face {
-    font-family: IBM Plex Sans;
-    src: url(../assets/fonts/IBMPlexSans-VariableFont_wdth\,wght.ttf);
-
+    font-family: 'IBM Plex Sans';
+    src: url("../assets/fonts/IBMPlexSans-VariableFont_wdth,wght.ttf") format("truetype");
+    font-weight: 100 700;
+    font-display: swap;
 }
 
+/* Share Tech Mono solo existe en peso 400: nunca le pongas bold */
 @font-face {
     font-family: 'Share Tech Mono';
-    src: url(../assets/fonts/ShareTechMono-Regular.ttf);
+    src: url("../assets/fonts/ShareTechMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-display: swap;
 }
 
 /* Tema oscuro (principal) */
@@ -98,7 +109,7 @@
 
     /* Tipografías */
     --fuente-principal: 'Share Tech Mono', monospace;
-    --fuente-secundaria: 'IBM Plex Sans';
+    --fuente-secundaria: 'IBM Plex Sans', system-ui, sans-serif;
 
     /* Duraciones y Espaciados */
     --tiempo-transicion: 0.3s;
@@ -221,12 +232,20 @@
 /* 5 Elementos generales */
 
 body {
+    /* Prohíbe la negrita "inventada" (borrosa) cuando la fuente no tiene ese peso */
+    font-synthesis: none;
     background-color: var(--color-superficie);
     color: var(--color-texto-secundario);
     font-family: var(--fuente-secundaria);
     font-size: var(--font-size-normal);
     line-height: 1.6;
     transition: var(--tiempo-transicion);
+}
+
+h1,
+h2,
+h3 {
+    font-weight: normal;
 }
 
 h1 {
@@ -398,7 +417,9 @@ h3 {
     padding: max(0.8rem, 1vw) max(1.5rem, 2vw);
     border: 1px solid transparent;
     border-radius: var(--boton-radio-normal);
-    font-weight: bold;
+    /* <button> no hereda el tamaño de letra: así <a> y <button> se ven igual */
+    font-size: inherit;
+    font-weight: normal;
     text-align: center;
     cursor: pointer;
     font-family: var(--fuente-principal);
@@ -430,8 +451,31 @@ h3 {
     cursor: not-allowed;
 }
 
+/* Cargando: no se puede volver a pulsar (evita doble envío) y muestra un
+   círculo que gira junto al texto. El JS además pone disabled y cambia el
+   texto ("Creando cuenta…"). */
 .button--cargando {
-    cursor: not-allowed;
+    cursor: progress;
+    pointer-events: none;
+}
+
+.button--cargando::after {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-left: 0.5em;
+    vertical-align: -0.15em;
+    border: var(--boton-grosor-min) solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* Peligro (eliminar): relleno rojo para que no se confunda con "Guardar".
@@ -496,6 +540,12 @@ h3 {
     color: var(--color-error);
     font-size: var(--font-size-small);
     min-height: 1em;
+}
+
+/* Error = color + símbolo + texto (no solo color, D2) */
+.error-campo:not(:empty)::before,
+.mensaje.error::before {
+    content: "⚠ ";
 }
 
 /* Éxito: color Y símbolo, para no depender solo del color (D2) */
@@ -564,6 +614,10 @@ textarea.invalido {
     .button:active {
         transform: none;
     }
+
+    .button--cargando::after {
+        animation: none;
+    }
 }
 
 /* 10 media para dispositivos responsivos*/
@@ -620,7 +674,7 @@ textarea.invalido {
         background-color: var(--color-fondo);
         flex-direction: column;
         align-items: flex-end;
-        border-radius: 10%;
+        border-radius: var(--boton-radio-grande);
         gap: max(1rem, 2vw);
         padding: max(1rem, 2vw) 1rem;
     }

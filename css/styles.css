@@ -1,43 +1,31 @@
-@font-face {
-    font-family: Roboto-Medium;
-    src: url(../assets/fonts/Roboto-Medium.ttf);
-}
+/* styles.css — solo lo de index.html (la portada).
+   Lo común (header, footer, botones, variables, reset, foco y
+   movimiento reducido) está en base.css.
 
+   ÍNDICE
+   1. Contenedor y fondo con parallax
+   2. Portada (hero)
+   3. Imagen lateral
+   4. Resumen de planes (#planes-resumen, lo llena B)
+   5. Movimiento reducido y responsive
+*/
+
+/* 1. Contenedor y fondo */
 .main--inicio {
     position: relative;
     z-index: 1;
     display: grid;
     align-content: center;
     justify-items: center;
-    gap: var(--margen-base);
-    min-height: 80vh;
-    min-height: 80dvh;
-    padding: min(12rem, 15vw) min(6rem, 7.5vw);
+    gap: calc(var(--margen-base) * 2);
+    padding: min(8rem, 10vw) min(6rem, 7.5vw);
     text-align: center;
 }
 
-.main__section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: min(100%, 70rem);
-}
-
-.main__buttons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: max(var(--margen-small), 1.3vw);
-}
-
-/* Main */
 .main--inicio::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     background-image: url('../assets/img/Fondo1.avif');
     background-size: cover;
     background-position: center;
@@ -46,13 +34,24 @@
     z-index: -1;
 }
 
+/* 2. Portada */
+.inicio__hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, 70rem);
+    min-height: 60vh;
+    min-height: 60dvh;
+}
+
 .main__subtitle {
     display: inline-block;
     padding: 0.2rem 0.8rem;
     border: 1px solid var(--color-acento);
-    border-radius: 999px;
+    border-radius: var(--boton-radio-pastilla);
     font-family: var(--fuente-secundaria);
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     color: var(--color-acento);
     margin-bottom: var(--margen-base);
 }
@@ -80,58 +79,90 @@
     color: var(--color-texto-secundario);
 }
 
+.main__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: max(var(--margen-small), 1.3vw);
+}
+
+/* 3. Imagen lateral (fondo blanco propio, para que se vea en los dos temas) */
 .main__lateral {
-    width: 100%;
+    width: min(100%, 40rem);
+    padding: var(--margen-small);
+    background-color: #ffffff;
+    border-radius: var(--boton-radio-grande);
+    box-shadow: var(--sombra-tarjeta);
 }
 
 .main__img {
     display: block;
-    max-width: 100%;
+    width: 100%;
     height: auto;
-    margin: 0 auto;
-    border-radius: 12px;
 }
 
+/* 4. Resumen de planes */
+.planes-resumen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--margen-small);
+    width: min(100%, 70rem);
+    padding: var(--margen-base);
+    background-color: var(--color-superficie);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-grande);
+}
 
+.planes-resumen__titulo {
+    margin-bottom: 0;
+}
 
-@media (prefers-reduced-motion: reduce) {
+.planes-resumen__texto {
+    color: var(--color-texto-secundario);
+}
 
-    *,
-    *::before,
-    *::after {
-        transition: none !important;
+/* B pone aquí una tarjeta por plan */
+.planes-resumen__lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--margen-small);
+    width: 100%;
+}
+
+.planes-resumen__lista:empty {
+    display: none;
+}
+
+.planes-resumen__enlace {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--boton-tactil-min);
+    color: var(--color-acento);
+    font-family: var(--fuente-principal);
+    text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+    .planes-resumen__enlace:hover {
+        color: var(--color-acento-hover);
     }
+}
 
+/* 5. Movimiento reducido: el fondo deja de moverse (lo demás ya lo hace base.css) */
+@media (prefers-reduced-motion: reduce) {
     .main--inicio::before {
         background-attachment: scroll;
     }
-
-    .button:hover,
-    .button:active {
-        transform: none;
-    }
 }
 
-/* Responsive */
 @media (max-width: 767px) {
-    :root {
-        --margen-base: 1rem;
-    }
-
-    .header {
-        padding: max(1rem, 2.5vw);
-    }
-
     .main--inicio {
         padding: min(4rem, 10vw) max(1rem, 2.5vw);
     }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
-    :root {
-        --margen-base: 1.3rem;
-    }
-
     .main--inicio {
         padding: min(6rem, 9vw) min(2rem, 3vw);
     }

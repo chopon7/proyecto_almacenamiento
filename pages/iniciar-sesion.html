@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 
-<!-- Head con información basica COMPLETADO-->
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,11 +18,10 @@
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/formulario-usuario.css">
 
+    <!-- Primero que nada: aplica el tema guardado (sin defer, para que no parpadee) -->
+    <script src="../js/tema.js"></script>
 </head>
 
-<!-- Cuerpo principal
-TODO: Asignar correctamente la imagenes de icono
-TODO: Ajustar parametros de diseño, contraseña y correo-->
 
 <body id="body" class="layout">
     <!-- Header  -->
@@ -57,39 +54,60 @@ TODO: Ajustar parametros de diseño, contraseña y correo-->
 
     <!-- Main -->
     <main class="main">
-        <!-- Esto le da forma de cuadro a los labels-->
-        <section class="formulario">
-            <h2 class="formulario-h2">Iniciar sesión</h2>
+        <section class="formulario" aria-labelledby="titulo-login">
+            <h1 class="formulario__titulo" id="titulo-login">Iniciar sesión</h1>
 
-            <form id="formulario" action="/receptor-formulario" method="post" enctype="multipart/form-data" novalidate>
+            <form id="formulario" action="/receptor-formulario" method="post" novalidate>
 
-                <section class="formulario__grupo">
+                <div class="formulario__grupo">
                     <label class="formulario-label" for="correo">Correo electrónico</label>
                     <input class="formulario-input" name="correo" id="correo" type="email"
-                        placeholder="ejemplo@correo.com" required>
-                    <span class="error-campo" data-error-para="correo"></span>
-                </section>
+                        placeholder="ejemplo@correo.com" autocomplete="email" required
+                        aria-describedby="error-correo">
+                    <span class="error-campo" id="error-correo" data-error-para="correo"></span>
+                </div>
 
-                <section class="formulario__grupo">
+                <div class="formulario__grupo">
                     <label class="formulario-label" for="contrasenia">Contraseña</label>
+                    <!-- current-password: el navegador ofrece la contraseña guardada -->
                     <input class="formulario-input" name="contrasenia" id="contrasenia" type="password"
-                        placeholder="Más de 8 caracteres" required minlength="8">
-                    <span class="error-campo" data-error-para="contrasenia"></span>
-                </section>
+                        autocomplete="current-password" required aria-describedby="error-contrasenia">
+                    <span class="error-campo" id="error-contrasenia" data-error-para="contrasenia"></span>
+                </div>
 
-                <p class="mensaje"></p>
+                <p class="mensaje" role="status" aria-live="polite"></p>
 
-                <section class="formulario__acciones">
-                    <button class="formulario-botton formulario-botton--primary" type="submit">Iniciar sesión</button>
-                    <button class="formulario-botton formulario-botton--secondary" type="reset">Crear cuenta
-                        nueva</button>
-                </section>
+                <div class="formulario__acciones">
+                    <button class="button button--primary" type="submit">Iniciar sesión</button>
+                </div>
 
-                <a class="formulario__link" href="../pages/formulario.html">¿No tienes cuenta? Regístrate aquí</a>
-
+                <!-- Una sola forma de ir al registro, y es un enlace porque NAVEGA -->
+                <a class="formulario__link" href="formulario.html">¿No tienes cuenta? Créala aquí</a>
             </form>
         </section>
     </main>
+    <footer class="footer">
+        <section class="footer__seccion">
+            <h2 class="footer__titulo">Temu Drive</h2>
+            <p class="footer__texto">Proyecto de Programación Web.
+                Desarrollado por Alfonso Jacobo Rodríguez García y Amukiri Romero Peláez.
+                UABCS 2026 II</p>
+        </section>
+        <section class="footer__seccion">
+            <h2 class="footer__titulo">Soporte</h2>
+            <ul class="footer__lista">
+                <li><a class="footer__link" href="soporte.html">Preguntas frecuentes</a></li>
+            </ul>
+        </section>
+        <section class="footer__seccion">
+            <h2 class="footer__titulo">Más sobre nosotros</h2>
+            <ul class="footer__lista">
+                <li><a class="footer__link" href="privacidad.html">Aviso de privacidad</a></li>
+                <li><a class="footer__link" href="terminos.html">Términos de servicio</a></li>
+            </ul>
+        </section>
+        <p class="footer__copyright">© 2026 Temu Drive. Todos los derechos reservados.</p>
+    </footer>
     <script type="module" src="../js/main.js"></script>
 </body>
 

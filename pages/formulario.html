@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 
-<!-- Head con información basica COMPLETADO-->
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,13 +16,10 @@
 
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/formulario-usuario.css">
+    <!-- Primero que nada: aplica el tema guardado (sin defer, para que no parpadee) -->
+    <script src="../js/tema.js"></script>
 </head>
 
-<!-- cuerpo principal 
-TODO: Cambiar icono de tema principal.
-TODO: Cambiar nombres de "modalidad" por nombre de paquetes
-TOOO; OPCIONAL fondo de pantalla especial. 
--->
 
 <body id="body" class="layout">
     <!-- Header  -->
@@ -56,70 +51,79 @@ TOOO; OPCIONAL fondo de pantalla especial.
 
     <!-- Main -->
     <main class="main">
-        <section class="formulario">
-            <h2 class="formulario-h2">Registro de usuario</h2>
+        <section class="formulario" aria-labelledby="titulo-registro">
+            <h1 class="formulario__titulo" id="titulo-registro">Crear cuenta</h1>
 
-            <form id="formulario" action="/receptor-formulario" method="post" enctype="multipart/form-data" novalidate>
+            <form id="formulario" action="/receptor-formulario" method="post" novalidate>
 
-                <section class="formulario__grupo">
-                    <label class="formulario-label" for="nombre_usuario">Nombre</label>
+                <div class="formulario__grupo">
+                    <label class="formulario-label" for="nombre_usuario">Nombre de usuario</label>
                     <input class="formulario-input" name="nombre_usuario" id="nombre_usuario" type="text"
-                        placeholder="Nombre de usuario" required autofocus>
-                    <span class="error-campo" data-error-para="nombre_usuario"></span>
-                </section>
+                        autocomplete="username" required autofocus aria-describedby="error-nombre_usuario">
+                    <span class="error-campo" id="error-nombre_usuario" data-error-para="nombre_usuario"></span>
+                </div>
 
-                <section class="formulario__grupo">
-                    <label class="formulario-label" for="contrasenia">Contraseña</label>
-                    <input class="formulario-input" name="contrasenia" id="contrasenia" type="password"
-                        placeholder="Más de 8 caracteres" required minlength="8">
-                    <span class="error-campo" data-error-para="contrasenia"></span>
-                </section>
-
-                <section class="formulario__grupo">
+                <div class="formulario__grupo">
                     <label class="formulario-label" for="correo">Correo electrónico</label>
                     <input class="formulario-input" name="correo" id="correo" type="email"
-                        placeholder="ejemplo@correo.com" required>
-                    <span class="error-campo" data-error-para="correo"></span>
-                </section>
+                        placeholder="ejemplo@correo.com" autocomplete="email" required
+                        aria-describedby="error-correo">
+                    <span class="error-campo" id="error-correo" data-error-para="correo"></span>
+                </div>
 
-                <section class="formulario__radios">
-                    <h3 class="formulario-h3">Modalidad</h3>
+                <div class="formulario__grupo">
+                    <label class="formulario-label" for="contrasenia">Contraseña</label>
+                    <!-- new-password: el navegador ofrece generar una contraseña segura -->
+                    <input class="formulario-input" name="contrasenia" id="contrasenia" type="password"
+                        autocomplete="new-password" required minlength="8"
+                        aria-describedby="ayuda-contrasenia error-contrasenia">
+                    <!-- Ayuda visible: el placeholder desaparece al escribir, esto no -->
+                    <p class="campo__ayuda" id="ayuda-contrasenia">Mínimo 8 caracteres.</p>
+                    <span class="error-campo" id="error-contrasenia" data-error-para="contrasenia"></span>
+                </div>
+
+                <!-- Grupo real de radios: el lector dice "Paquete, Básico, 1 de 3" -->
+                <fieldset class="formulario__radios">
+                    <legend class="formulario__leyenda">Paquete</legend>
                     <div class="radio-group">
                         <label class="radio-item" for="rad-basico">
                             <input type="radio" id="rad-basico" name="plan" value="basico" checked>
                             Básico
                         </label>
-                        <label class="radio-item" for="rad-seguro">
-                            <input type="radio" id="rad-seguro" name="plan" value="pro">
+                        <label class="radio-item" for="rad-pro">
+                            <input type="radio" id="rad-pro" name="plan" value="pro">
                             Pro
                         </label>
-                        <label class="radio-item" for="rad-personalizado">
-                            <input type="radio" id="rad-personalizado" name="plan" value="master">
+                        <label class="radio-item" for="rad-master">
+                            <input type="radio" id="rad-master" name="plan" value="master">
                             Master
                         </label>
-                        <span class="error-campo" data-error-para="plan"></span>
                     </div>
-                </section>
+                    <a class="formulario__link" href="ofertas-y-paquetes.html">Comparar paquetes</a>
+                    <span class="error-campo" data-error-para="plan"></span>
+                </fieldset>
 
-                <section class="formulario__grupo">
+                <div class="formulario__grupo">
                     <label class="checkbox-item" for="terminos_aceptados">
                         <input name="terminos_aceptados" id="terminos_aceptados" type="checkbox" required
-                            value="aceptado">
-                        Acepto términos y condiciones
+                            value="aceptado" aria-describedby="error-terminos_aceptados">
+                        <span>Acepto los <a href="terminos.html">términos y condiciones</a> y el
+                            <a href="privacidad.html">aviso de privacidad</a></span>
                     </label>
-                    <span class="error-campo" data-error-para="terminos_aceptados"></span>
-                </section>
+                    <span class="error-campo" id="error-terminos_aceptados"
+                        data-error-para="terminos_aceptados"></span>
+                </div>
 
-                <p class="mensaje" id="estado-usuarios"></p>
+                <p class="mensaje" id="estado-usuarios" role="status" aria-live="polite"></p>
 
-                <section class="formulario__acciones">
-                    <button class="formulario-botton formulario-botton--primary" type="submit">Crear cuenta</button>
-                    <button class="formulario-botton formulario-botton--secondary" type="reset">Cancelar</button>
-                </section>
+                <div class="formulario__acciones">
+                    <button class="button button--primary" type="submit">Crear cuenta</button>
+                    <button class="button button--secondary" type="reset">Limpiar</button>
+                </div>
 
+                <a class="formulario__link" href="iniciar-sesion.html">¿Ya tienes cuenta? Inicia sesión</a>
             </form>
         </section>
-
     </main>
     <footer class="footer">
         <section class="footer__seccion">

@@ -31,8 +31,16 @@ function setMenu(open) {
 }
 
 function setModo() {
-    document.documentElement.classList.toggle("claro");
+    const nuevo = document.documentElement.classList.contains("claro") ? "oscuro" : "claro";
+    guardarTema(nuevo);
+    actualizarBotonTema();
 }
+function actualizarBotonTema() {
+    if (!modo) return;
+    const esClaro = document.documentElement.classList.contains("claro");
+    modo.setAttribute("aria-label", esClaro ? "Cambiar a tema oscuro" : "Cambiar a tema claro");
+}
+actualizarBotonTema();
 
 modo?.addEventListener("click", () => {
     setModo();
