@@ -9,31 +9,6 @@
 7. Media Queries Responsive 
 ==================================================*/
 
-.root {
-    --color-estrella: #fbbf24;
-}
-
-:root.claro {
-    --color-estrella: #fbbf24;
-    /*cambiar*/
-}
-
-/* 2. Reset */
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-/* asignacion del grid para el sidebar*/
-.sidebar {
-    grid-area: sidebar;
-}
-
-
-/* 4. Layout */
 /* Contenedor Grid en escritorio: sidebar a la izquierda y main a la derecha */
 .layout {
     display: grid;
@@ -100,7 +75,6 @@
 
 
 .header__barra :focus {
-    outline: none;
     border-color: var(--color-acento);
 
     .header__barra--boton {
@@ -237,7 +211,7 @@
     border-radius: 6px;
     color: var(--color-texto-secundario);
     font-family: var(--fuente-secundaria);
-    font-size: 0.95rem;
+    font-size: var(--font-size-small);
     cursor: pointer;
     transition: background-color var(--tiempo-transicion) ease,
         color var(--tiempo-transicion) ease,
@@ -265,7 +239,7 @@
 
 .sidebar__almacenamiento-titulo {
     font-family: var(--fuente-principal);
-    font-size: 0.9rem;
+    font-size: var(--font-size-small);
     color: var(--color-texto-principal);
     margin-bottom: 0.5rem;
 }
@@ -286,7 +260,7 @@
 }
 
 .sidebar__almacenamiento-texto {
-    font-size: 0.8rem;
+    font-size: var(--font-size-chico);
     color: var(--color-texto-atenuado);
 }
 
@@ -325,7 +299,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.9rem;
+    font-size: var(--font-size-small);
 }
 
 .breadcrumb__item+.breadcrumb__item::before {
@@ -379,7 +353,7 @@
     border: 1px solid var(--color-borde);
     border-radius: 6px;
     font-family: var(--fuente-secundaria);
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     cursor: pointer;
     transition: background-color var(--tiempo-transicion) ease,
         color var(--tiempo-transicion) ease,
@@ -415,7 +389,7 @@
 }
 
 .ordenamiento__etiqueta {
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     color: var(--color-texto-atenuado);
 }
 
@@ -426,12 +400,11 @@
     border: 1px solid var(--color-borde);
     border-radius: 6px;
     font-family: var(--fuente-secundaria);
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     cursor: pointer;
 }
 
 .ordenamiento__select:focus {
-    outline: none;
     border-color: var(--color-acento);
 }
 
@@ -477,7 +450,7 @@
 }
 
 .estado {
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     color: var(--color-texto-atenuado);
     margin-bottom: var(--margen-small);
 }
@@ -489,7 +462,7 @@
     border: 1px solid var(--color-acento);
     border-radius: 6px;
     font-family: var(--fuente-secundaria);
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     cursor: pointer;
     transition: background-color var(--tiempo-transicion) ease, color var(--tiempo-transicion) ease;
 }
@@ -506,7 +479,7 @@
     gap: 1rem;
     padding: 0.65rem 1rem;
     margin-bottom: 0.75rem;
-    font-size: 0.8rem;
+    font-size: var(--font-size-small);
     font-weight: 600;
     color: var(--color-texto-atenuado);
     border-bottom: 1px solid var(--color-borde);
@@ -576,7 +549,7 @@
 .archivo:hover {
     transform: translateY(-3px);
     border-color: var(--color-acento);
-    box-shadow: 0 6px 14px var(--color-borde);
+    box-shadow: 0 6px 14px var(--sombra-elevacion);
 }
 
 .archivo__cabecera {
@@ -593,7 +566,7 @@
 
 .archivo__nombre {
     flex: 1;
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     font-weight: 500;
     color: var(--color-texto-principal);
     white-space: nowrap;
@@ -650,14 +623,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.75rem;
+    font-size: var(--font-size-chico);
     color: var(--color-texto-atenuado);
     margin-top: 0.35rem;
 }
 
 .archivo__pie .estrella {
-    color: var(--color-estrella);
-    font-size: 0.9rem;
+    color: var(--color-favorito);
+    font-size: var(--font-size-small);
     margin-left: auto;
 }
 
@@ -698,7 +671,7 @@
     border-radius: 50%;
     background-color: var(--color-acento);
     color: var(--color-texto-invertido);
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     font-weight: bold;
 }
 
@@ -742,7 +715,7 @@
     background-color: var(--color-superficie-elevada);
     border: 1px solid var(--color-borde);
     border-radius: 6px;
-    box-shadow: 0 6px 14px var(--color-borde);
+    box-shadow: 0 6px 14px var(--sombra-elevacion);
 }
 
 .menu-contextual[hidden] {
@@ -760,7 +733,7 @@
     border-radius: 4px;
     color: var(--color-texto-principal);
     font-family: var(--fuente-secundaria);
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     text-align: left;
     cursor: pointer;
 }
@@ -777,7 +750,7 @@
     background-color: var(--color-superficie-elevada);
     border-top: 1px solid var(--color-borde);
     text-align: center;
-    font-size: 0.85rem;
+    font-size: var(--font-size-small);
     color: var(--color-texto-atenuado);
 }
 

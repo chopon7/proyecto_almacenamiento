@@ -1,0 +1,343 @@
+/* configuracion.css — solo lo de pages/configuracion.html.
+   Lo común está en base.css (inputs, .campo, .mensaje, botones) y el header
+   de la app en app-header.css (de B, tarea 7.1).
+
+   ÍNDICE
+   1. Layout: una columna centrada
+   2. Cada opción (.ajuste) como tarjeta
+   3. El botón que abre y cierra
+   4. El panel y su formulario
+   5. Paso 2 de la contraseña (transición)
+   6. Foto, tema y opciones
+   7. Interruptores (.interruptor)
+   8. Eliminar cuenta (.ajuste--peligro)
+   9. Hover, movimiento reducido y responsive
+*/
+
+/* 1. Layout */
+.configuracion {
+    background-color: var(--color-fondo);
+    padding: var(--margen-base);
+    display: flex;
+    flex-direction: column;
+    gap: var(--margen-small);
+}
+
+/* Todo el contenido en una columna de ancho cómodo */
+.configuracion > * {
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+}
+
+.configuracion__volver {
+    color: var(--color-acento);
+    font-size: var(--font-size-small);
+    text-underline-offset: 0.2em;
+}
+
+.configuracion__titulo {
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+}
+
+/* 2. Las opciones: separadas con gap, no con margin en cada una */
+.ajustes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ajuste {
+    background-color: var(--color-superficie);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-grande);
+    overflow: hidden;
+}
+
+/* El <h2> solo da la jerarquía; no debe cambiar el tamaño del botón */
+.ajuste__titulo {
+    margin: 0;
+    font-size: inherit;
+}
+
+/* 3. El botón: todo el ancho, icono + nombre a la izquierda, resumen a la derecha */
+.ajuste__boton {
+    display: flex;
+    align-items: center;
+    gap: var(--margen-small);
+    width: 100%;
+    min-height: calc(var(--boton-tactil-min) + 1rem);
+    padding: 0.75rem var(--margen-small);
+    background: none;
+    border: none;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-principal);
+    font-size: var(--font-size-normal);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--tiempo-transicion) ease;
+}
+
+.ajuste__icono {
+    flex-shrink: 0;
+}
+
+.ajuste__nombre {
+    flex-grow: 1;
+}
+
+.ajuste__resumen {
+    color: var(--color-texto-atenuado);
+    font-family: var(--fuente-secundaria);
+    font-size: var(--font-size-small);
+}
+
+/* Flecha: usa el atributo ARIA que el JS ya cambia */
+.ajuste__boton::after {
+    content: "▸";
+    color: var(--color-acento);
+    transition: transform var(--tiempo-transicion) ease;
+}
+
+.ajuste__boton[aria-expanded="true"]::after {
+    transform: rotate(90deg);
+}
+
+.ajuste__boton[aria-expanded="true"] {
+    background-color: var(--color-superficie-elevada);
+}
+
+/* 4. El panel */
+.ajuste__panel {
+    border-top: 0.1rem solid var(--color-borde-suave);
+    padding: var(--margen-small);
+}
+
+.ajuste__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--margen-small);
+}
+
+.ajuste__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.ajuste__acciones .button {
+    min-height: var(--boton-tactil-min);
+}
+
+/* 5. Pasos de la contraseña: el paso 2 entra suave */
+.ajuste__paso {
+    display: flex;
+    flex-direction: column;
+    gap: var(--margen-small);
+}
+
+.ajuste__paso:not([hidden]) {
+    animation: aparecer var(--tiempo-transicion) ease;
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(-0.5rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* 6. Foto, tema y opciones */
+.ajuste__foto {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--margen-small);
+}
+
+.ajuste__vista-previa {
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 0.15rem solid var(--color-borde);
+}
+
+/* Botón interno del input de archivo con el estilo del sitio */
+.ajuste__foto input[type="file"] {
+    padding: 0.4rem;
+}
+
+.ajuste__foto input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.5rem 1rem;
+    background-color: var(--color-superficie-elevada);
+    color: var(--color-texto-principal);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--boton-radio-chico);
+    font-family: var(--fuente-principal);
+    cursor: pointer;
+}
+
+.ajuste__opciones {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ajuste__opciones legend {
+    margin-bottom: 0.5rem;
+    color: var(--color-texto-principal);
+    font-size: var(--font-size-small);
+}
+
+.ajuste__opcion {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: var(--boton-tactil-min);
+    cursor: pointer;
+}
+
+.ajuste__opcion input {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--color-acento);
+}
+
+/* 7. Interruptores: un checkbox real con otra apariencia.
+   Sigue funcionando con Espacio y el lector dice "activado/desactivado". */
+.interruptor {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--boton-tactil-min);
+    cursor: pointer;
+}
+
+.interruptor__input {
+    appearance: none;
+    flex-shrink: 0;
+    position: relative;
+    width: 3rem;
+    height: 1.6rem;
+    border-radius: var(--boton-radio-pastilla);
+    background-color: var(--color-superficie-elevada);
+    border: var(--boton-grosor-min) solid var(--color-borde);
+    cursor: pointer;
+    transition: background-color var(--tiempo-transicion) ease;
+}
+
+/* La bolita */
+.interruptor__input::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0.15rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background-color: var(--color-texto-secundario);
+    transform: translateY(-50%);
+    transition: transform var(--tiempo-transicion) ease;
+}
+
+.interruptor__input:checked {
+    background-color: var(--color-acento);
+    border-color: var(--color-acento);
+}
+
+.interruptor__input:checked::before {
+    background-color: var(--color-texto-invertido);
+    transform: translate(1.35rem, -50%);
+}
+
+.interruptor__input:disabled,
+.interruptor__input:disabled ~ * {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.interruptor__texto {
+    flex-grow: 1;
+}
+
+/* Estado escrito, no solo de color (D2) */
+.interruptor__estado {
+    font-size: var(--font-size-small);
+    color: var(--color-texto-atenuado);
+}
+
+.interruptor__estado::before {
+    content: "Desactivado";
+}
+
+.interruptor__input:checked ~ .interruptor__estado {
+    color: var(--color-acento);
+}
+
+.interruptor__input:checked ~ .interruptor__estado::before {
+    content: "Activado";
+}
+
+/* 8. Eliminar cuenta: borde y título en color de error, más el icono ⚠ */
+.ajuste--peligro {
+    border: var(--boton-grosor-min) solid var(--color-error);
+}
+
+.ajuste--peligro .ajuste__nombre {
+    color: var(--color-error);
+}
+
+.ajuste--peligro .ajuste__nombre::before {
+    content: "⚠ ";
+}
+
+.ajuste__aviso {
+    color: var(--color-error);
+}
+
+.ajuste__aviso strong {
+    color: inherit;
+}
+
+/* 9. Hover, movimiento reducido y responsive */
+@media (hover: hover) {
+    .ajuste__boton:hover {
+        background-color: var(--color-superficie-elevada);
+    }
+
+    .configuracion__volver:hover {
+        color: var(--color-acento-hover);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ajuste__paso:not([hidden]) {
+        animation: none;
+    }
+}
+
+/* En celular el resumen baja debajo del nombre */
+@media (max-width: 767px) {
+    .configuracion {
+        padding: var(--margen-small);
+    }
+
+    .ajuste__boton {
+        flex-wrap: wrap;
+    }
+
+    .ajuste__resumen {
+        order: 3;
+        width: 100%;
+        padding-left: calc(26px + var(--margen-small));
+    }
+}

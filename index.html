@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 <html lang="es">
 
-<!-- Head con información basica COMPLETADO-->
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="icon" type="image/jpeg" href="/assets/icons/Icono_logo.jpg">
+    <link rel="icon" type="image/jpeg" href="assets/icons/Icono_logo.jpg">
     <title>Temu Drive - Inicio</title>
 
     <meta name="description"
@@ -31,19 +29,13 @@
 
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/styles.css">
+    <script src="js/tema.js"></script>
 </head>
-
-<!-- Cuerpo principal 
-TODO: Asignar corretamente el tamaño de icono y letra del index
-TODO: Agregar más contenido en el main
-TODO: Corregir los iconos delfooter 
-TODO: Mejorar icono principal
-Iniciar con linea de comando del server y entra a https:localhost:8000/index.html para ver la página-->
 
 <body id="body" class="layout">
     <header class="header">
-        <a class="header__brand" href="/index.html">
-            <img class="header__logo-img" src="./assets/img/Icono_logo.webp" alt="" width="50" height="50">
+        <a class="header__brand" href="index.html">
+            <img class="header__logo-img" src="assets/img/Icono_logo.webp" alt="" width="50" height="50">
             <span class="header__logo-text">Temu Drive</span>
         </a>
 
@@ -56,7 +48,7 @@ Iniciar con linea de comando del server y entra a https:localhost:8000/index.htm
         </nav>
 
         <button class="header__theme" type="button" aria-label="Cambiar a tema claro">
-            <img class="header__theme-img" src="./assets/icons/modo_claro.png" alt="" width="26" height="26">
+            <img class="header__theme-img" src="assets/icons/modo_claro.png" alt="" width="26" height="26">
         </button>
 
         <button class="header__burger" type="button" aria-label="Abrir menú" aria-expanded="false"
@@ -67,33 +59,42 @@ Iniciar con linea de comando del server y entra a https:localhost:8000/index.htm
         </button>
     </header>
 
-    <main class="main main--inicio">
-        <section class="main__section">
+    <main class="main--inicio">
+        <!-- Portada: un solo tema, un solo título (h1) -->
+        <section class="inicio__hero" aria-labelledby="titulo-inicio">
+            <p class="main__subtitle">Almacena, edita y comparte</p>
+            <h1 class="main__title" id="titulo-inicio">Almacena todo lo que quieras, <span
+                    class="main__title--highlight">y siempre seguro</span></h1>
+            <p class="main__text">Diseñamos una plataforma intuitiva donde almacenar, organizar y acceder a tus
+                archivos es rápido y sin fricción.</p>
 
-            <section class="main__intro">
-                <p class="main__subtitle">Almacena, edita y comparte</p>
-            </section>
-            <section class="main__slogan">
-                <h1 class="main__title">Almacena todo lo que quieras, <span class="main__title--highlight">y siempre
-                        seguro</span> </h1>
-            </section>
-            <section class="main__description">
-                <p class="main__text">Diseñamos una plataforma intuitiva donde almacenar, organizar y acceder a tus
-                    archivos es rápido y sin fricción...</p>
-            </section>
-
-
+            <!-- Flujo principal (4.3): quien llega por primera vez no tiene cuenta,
+                 así que "Crear cuenta" es el botón más visible. Quien ya tiene
+                 cuenta busca "Iniciar sesión" y lo encuentra en el secundario. -->
             <div class="main__buttons">
-                <a class="button button--primary" href="pages/iniciar-sesion.html">Iniciar
-                    sesión</a>
-                <a class="button button--secondary" href="pages/formulario.html">Registrarse</a>
+                <a class="button button--primary" href="pages/formulario.html">Crear cuenta</a>
+                <a class="button button--secondary" href="pages/iniciar-sesion.html">Ya tengo cuenta</a>
             </div>
         </section>
-        <section class="main__lateral">
-            <img class="main__img" src="assets/img/Fondo1.jpg" alt="Imagen del diseño de Temu Drive" width="600"
-                height="400">
-        </section>
 
+        <!-- Imagen distinta del fondo. <picture>: WebP y JPG de respaldo -->
+        <figure class="main__lateral">
+            <picture>
+                <source srcset="assets/img/nube.webp" type="image/webp">
+                <img class="main__img" src="assets/img/nube.jpg"
+                    alt="Ilustración: tus archivos se guardan en la nube y se sincronizan con tu computadora, tu laptop y tu celular."
+                    width="860" height="674" loading="lazy">
+            </picture>
+        </figure>
+
+        <!-- B llena esta sección con js/planes-index.js (tarea 15.3).
+             Mientras tanto se ve el texto y el enlace a Paquetes. -->
+        <section class="planes-resumen" id="planes-resumen" aria-labelledby="titulo-planes">
+            <h2 class="planes-resumen__titulo" id="titulo-planes">Elige tu plan</h2>
+            <p class="planes-resumen__texto">Elige el espacio que necesitas y cambia de plan cuando quieras.</p>
+            <div class="planes-resumen__lista" id="planes-resumen-lista"></div>
+            <a class="planes-resumen__enlace" href="pages/ofertas-y-paquetes.html">Ver todos los paquetes</a>
+        </section>
     </main>
 
     <footer class="footer">
@@ -111,7 +112,7 @@ Iniciar con linea de comando del server y entra a https:localhost:8000/index.htm
         </section>
         <section class="footer__seccion">
             <h2 class="footer__titulo">Más sobre nosotros</h2>
-            <ul class="footer_lista">
+            <ul class="footer__lista">
                 <li><a class="footer__link" href="pages/privacidad.html">Aviso de privacidad</a></li>
                 <li><a class="footer__link" href="pages/terminos.html">Términos de servicio</a></li>
             </ul>

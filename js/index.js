@@ -7,9 +7,20 @@ const modo = document.querySelector(".header__theme")
 function setMenu(open) {
     header.classList.toggle("header--open", open);
 }
+// guardarTema() viene de tema.js, que se carga antes en el <head>
 function setModo() {
-    document.documentElement.classList.toggle("claro");
+    const nuevo = document.documentElement.classList.contains("claro") ? "oscuro" : "claro";
+    guardarTema(nuevo);
+    actualizarBotonTema();
 }
+
+// El aria-label dice lo que pasará al hacer clic
+function actualizarBotonTema() {
+    if (!modo) return;
+    const esClaro = document.documentElement.classList.contains("claro");
+    modo.setAttribute("aria-label", esClaro ? "Cambiar a tema oscuro" : "Cambiar a tema claro");
+}
+actualizarBotonTema();
 
 if (modo) {
     modo.addEventListener("click", () => {

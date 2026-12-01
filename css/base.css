@@ -4,22 +4,48 @@
    Ver MANUAL_CORRECCIONES_proyecto_almacenamiento.md, capítulo 2.
 
     ==================================================
-    ÍNDICE base.css                                             Linea 7
-    1. Variables (oscuro y .claro)                              Linea 21
-    2. Reset                                                    Linea
+    ÍNDICE base.css  (busca cada título con Ctrl+F; los números de línea
+                      se quitaron porque cambian con cada edición)
+    0. Fuentes (@font-face)
+    1. Variables (oscuro y .claro): colores, tamaños, fuentes, tiempos y radios
+    2. Reset
     3. Utilidades (.sr-only)
     4. Layout y áreas del Grid
     5. Elementos generales (body, h1-h3, a, listas)
     6. Header 
     7. Footer
-    8. Botones
+    8. Botones (.button, --primary, --secondary, --peligro, :disabled, --cargando)
+    8b. Campos y mensajes de formulario (.campo, .mensaje, .invalido)
     9. Interacción y accesibilidad (:focus-visible, hover, reduced-motion, tema)
     10. Responsive (menú hamburguesa)
 ==================================================
 */
+/* 0. Fuentes (capítulo 3, opción A: títulos mono y texto sans-serif).
+   Share Tech Mono da la identidad "técnica" en logo, títulos y botones;
+   IBM Plex Sans se lee mejor en párrafos largos (privacidad, términos).
+   Archivos propios en assets/fonts/: funcionan sin internet.
+   font-display: swap → el texto se ve con la fuente de respaldo mientras carga. */
+@font-face {
+    font-family: 'IBM Plex Sans';
+    src: url("../assets/fonts/IBMPlexSans-VariableFont_wdth,wght.ttf") format("truetype");
+    font-weight: 100 700;
+    font-display: swap;
+}
+
+/* Share Tech Mono solo existe en peso 400: nunca le pongas bold */
+@font-face {
+    font-family: 'Share Tech Mono';
+    src: url("../assets/fonts/ShareTechMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-display: swap;
+}
 
 /* Tema oscuro (principal) */
 :root {
+    /* Controles nativos (lista del <select>, barras de scroll, calendario)
+       en oscuro. Sin esto, el navegador los dibuja blancos. */
+    color-scheme: dark;
+
     /* Superficies y Fondos */
     --color-fondo: #252528;
     --color-superficie: #1e1e1e;
@@ -83,7 +109,7 @@
 
     /* Tipografías */
     --fuente-principal: 'Share Tech Mono', monospace;
-    --fuente-secundaria: 'Roboto Mono', monospace;
+    --fuente-secundaria: 'IBM Plex Sans', system-ui, sans-serif;
 
     /* Duraciones y Espaciados */
     --tiempo-transicion: 0.3s;
@@ -97,13 +123,17 @@
     --boton-radio-normal: 6px;
     --boton-radio-grande: 12px;
     --boton-radio-pastilla: 999px;
-    --borde-grosor: 0.25rem;
+    --borde-grosor-foco: 0.25rem;
+    --boton-grosor-min: 2px;
 }
 
 /* Tema claro
    - Grises "zinc" (la misma familia que el tema oscuro: #27272a = zinc-800)
    - Verde "emerald" (la misma familia que el verde de los iconos #34D399) */
 :root.claro {
+    /* Controles nativos en claro (cambia junto con la clase .claro) */
+    color-scheme: light;
+
     --color-fondo: #f4f4f5;
     /* zinc-100 */
     --color-superficie: #ffffff;
@@ -202,12 +232,20 @@
 /* 5 Elementos generales */
 
 body {
+    /* Prohíbe la negrita "inventada" (borrosa) cuando la fuente no tiene ese peso */
+    font-synthesis: none;
     background-color: var(--color-superficie);
     color: var(--color-texto-secundario);
     font-family: var(--fuente-secundaria);
     font-size: var(--font-size-normal);
     line-height: 1.6;
     transition: var(--tiempo-transicion);
+}
+
+h1,
+h2,
+h3 {
+    font-weight: normal;
 }
 
 h1 {
@@ -286,6 +324,7 @@ h3 {
     display: block;
     width: 0;
     height: 2px;
+    /*Se deja asi por que es inecesario ponerlo en variable*/
     background-color: var(--color-acento);
     transition: width var(--tiempo-transicion) ease;
     position: absolute;
@@ -310,11 +349,11 @@ h3 {
     display: flex;
     background: none;
     border: none;
-    padding: 6px;
+    padding: var(--boton-radio-chico);
     margin-left: min(2rem, 4vw);
-    min-height: var(--min-boton-tactil);
-    min-width: var(--min-boton-tactil);
-    border-radius: 6px;
+    min-height: var(--boton-tactil-min);
+    min-width: var(--boton-tactil-min);
+    border-radius: var(--boton-radio-chico);
     cursor: pointer;
 
 }
@@ -373,34 +412,160 @@ h3 {
 
 /*8 BOTONESSSSSS*/
 .button {
-    min-height: var(--boton-tactil-min);
+    text-decoration: none;
+    display: inline-block;
+    padding: max(0.8rem, 1vw) max(1.5rem, 2vw);
+    border: 1px solid transparent;
     border-radius: var(--boton-radio-normal);
-    padding: 0;
-    font-size: var(--font-size-normal);
-    font-style: var(--color-texto-principal);
+    /* <button> no hereda el tamaño de letra: así <a> y <button> se ven igual */
+    font-size: inherit;
+    font-weight: normal;
+    text-align: center;
+    cursor: pointer;
+    font-family: var(--fuente-principal);
+    transition: transform var(--tiempo-transicion) ease, background-color var(--tiempo-transicion) ease;
 }
 
 .button--primary {
     background-color: var(--color-acento);
-
+    color: var(--color-texto-invertido);
 }
 
 .button--secondary {
-    border: 2px solid var(--color-acento);
     background-color: var(--color-superficie-elevada);
+    border-color: var(--color-borde);
+    color: var(--color-texto-principal);
+}
+
+.button:active {
+    transform: scale(0.97);
 }
 
 .button--peligro {
-    border: var(--color-error);
+    border: var(--boton-grosor-min) solid var(--color-error);
+
 }
 
 .button:disabled {
-
+    background-color: var(--color-acento);
     cursor: not-allowed;
 }
 
+/* Cargando: no se puede volver a pulsar (evita doble envío) y muestra un
+   círculo que gira junto al texto. El JS además pone disabled y cambia el
+   texto ("Creando cuenta…"). */
 .button--cargando {
-    cursor: not-allowed;
+    cursor: progress;
+    pointer-events: none;
+}
+
+.button--cargando::after {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-left: 0.5em;
+    vertical-align: -0.15em;
+    border: var(--boton-grosor-min) solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Peligro (eliminar): relleno rojo para que no se confunda con "Guardar".
+   Deshabilitado se ve apagado, no rojo. Va después de .button:disabled. */
+.button--peligro {
+    background-color: var(--color-error);
+    color: var(--color-texto-invertido);
+}
+
+.button--peligro:disabled {
+    background-color: transparent;
+    color: var(--color-texto-atenuado);
+    border-color: var(--color-borde);
+}
+
+/* 8b. Campos y mensajes de formulario (compartidos: registro, login,
+   configuración, panel y soporte). Antes vivían en formulario-usuario.css. */
+.campo {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.campo label {
+    font-size: var(--font-size-small);
+    color: var(--color-texto-principal);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    width: 100%;
+    min-height: var(--boton-tactil-min);
+    padding: 0.6rem 0.8rem;
+    background-color: var(--color-superficie);
+    color: var(--color-texto-principal);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--boton-radio-chico);
+    font-family: var(--fuente-secundaria);
+    font-size: var(--font-size-small);
+    transition: border-color var(--tiempo-transicion) ease;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    border-color: var(--color-acento);
+}
+
+.campo__ayuda {
+    font-size: var(--font-size-chico);
+    color: var(--color-texto-atenuado);
+}
+
+.mensaje {
+    margin: 0;
+    font-size: var(--font-size-small);
+    color: var(--color-texto-atenuado);
+}
+
+.error-campo,
+.mensaje.error {
+    color: var(--color-error);
+    font-size: var(--font-size-small);
+    min-height: 1em;
+}
+
+/* Error = color + símbolo + texto (no solo color, D2) */
+.error-campo:not(:empty)::before,
+.mensaje.error::before {
+    content: "⚠ ";
+}
+
+/* Éxito: color Y símbolo, para no depender solo del color (D2) */
+.mensaje.exito {
+    color: var(--color-exito);
+}
+
+.mensaje.exito::before {
+    content: "✓ ";
+}
+
+input.invalido,
+select.invalido,
+textarea.invalido {
+    border: 2px solid var(--color-error);
+    padding-right: 2.5rem;
+    background-image: url(../assets/icons/icon_utils/Icono_importante.ico);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.25rem;
 }
 
 /* 9. Interacción y accesibilidad (:focus-visible, hover, reduced-motion, tema)*/
@@ -415,18 +580,25 @@ h3 {
 }
 
 :focus-visible {
-    outline: var(--borde-grosor) solid var(--color-foco);
-    border-radius: var(--boton-radio-normal);
+    outline: var(--borde-grosor-foco) solid var(--color-foco);
+    outline-offset: var(--boton-grosor-min);
 }
 
-@media (hover:hover) {
+@media (hover: hover) {
 
-    .header__link:hover {
-        background-color: var(--color-superficie-elevada);
-    }
-
+    .header__link:hover,
+    .category-card__link:hover,
     .footer__link:hover {
         background-color: var(--color-superficie-elevada);
+        color: var(--color-acento);
+    }
+
+    .header__link:hover::after {
+        width: 100%;
+    }
+
+    .button:hover {
+        transform: scale(1.03);
     }
 }
 
@@ -435,10 +607,16 @@ h3 {
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+
+    .button:hover,
+    .button:active {
+        transform: none;
+    }
+
+    .button--cargando::after {
+        animation: none;
     }
 }
 
@@ -450,6 +628,8 @@ h3 {
     }
 
     .header__burger {
+        height: var(--boton-tactil-min);
+        width: var(--boton-tactil-min);
         display: flex;
         background: none;
         border: none;
@@ -468,7 +648,7 @@ h3 {
         width: 26px;
         height: 3px;
         background-color: var(--color-texto-secundario);
-        border-radius: var(--borde-grosor);
+        border-radius: var(--borde-grosor-foco);
         transition: transform var(--tiempo-transicion), opacity var(--tiempo-transicion);
     }
 
@@ -494,8 +674,7 @@ h3 {
         background-color: var(--color-fondo);
         flex-direction: column;
         align-items: flex-end;
-        border-radius: 10%;
-        /* TODO: modificar aqui por variable radio*/
+        border-radius: var(--boton-radio-grande);
         gap: max(1rem, 2vw);
         padding: max(1rem, 2vw) 1rem;
     }
@@ -522,18 +701,10 @@ h3 {
     .header {
         padding: max(1rem, 2.5vw);
     }
-
-    .main--inicio {
-        padding: min(4rem, 10vw) max(1rem, 2.5vw);
-    }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
     :root {
         --margen-base: 1.3rem;
-    }
-
-    .main--inicio {
-        padding: min(6rem, 9vw) min(2rem, 3vw);
     }
 }

@@ -96,7 +96,7 @@ ul.descripcion-carta {
     cursor: pointer;
     font-family: var(--fuente-principal);
     font-size: clamp(1rem, 0.9rem + 0.4vw, 1.2rem);
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    transition: opacity var(--tiempo-transicion) ease, transform var(--tiempo-transicion) ease;
 }
 
 .boton:active {
@@ -117,11 +117,6 @@ ul.descripcion-carta {
         transform: translateY(-8px) scale(1.03);
         background-color: var(--color-superficie-elevada);
         border: 1px solid var(--color-acento);
-        box-shadow: 0 10px 20px var(--sombra-elevacion);
+        box-shadow: 0 10px 20px var(--sombra-tarjeta);
     }
-}
-
-
-.claro .header__theme-img {
-    filter: none;
 }

@@ -24,6 +24,8 @@
 
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/soporte.css">
+    <!-- Primero que nada: aplica el tema guardado (sin defer, para que no parpadee) -->
+    <script src="../js/tema.js"></script>
 </head>
 
 <body class="layout">
@@ -58,14 +60,18 @@
 
     <main class="main">
         <section class="support-section support-hero">
-            <h1 class="support-hero__title">
-                Centro de <span class="support-hero__title--highlight">soporte</span>
-            </h1>
+            <div class="support-hero__cabecera">
+                <h1 class="support-hero__title">
+                    Centro de <span class="support-hero__title--highlight">soporte</span>
+                </h1>
+                <!-- Etiqueta de estado: punto + texto (no solo color) -->
+                <p class="estado-servicio"><span class="estado-servicio__punto" aria-hidden="true"></span>Estado:
+                    Operativo</p>
+            </div>
             <p class="support-hero__subtitle">
                 Consulta guías sobre almacenamiento, permisos, papelera y sincronización.
             </p>
 
-            <!-- TODO: Implementar la funcionalidad de esta seccion-->
             <form action="#" method="get" class="support-search">
                 <label for="buscador" class="support-search__label">Buscar artículo de ayuda:</label>
                 <input type="search" id="buscador" name="q" class="support-search__input"
@@ -150,7 +156,7 @@
 
             <form action="#" method="post" class="ticket-form">
                 <div class="ticket-form__group">
-                    <label for="categoria" class="ticket-form__label">Categoría del problema:</label>
+                    <label for="categoria" class="ticket-form__label">Categoría del problema <span class="ticket-form__obligatorio">(obligatorio)</span></label>
                     <select id="categoria" name="categoria" class="ticket-form__control" required>
                         <option value="">-- Selecciona una opción --</option>
                         <option value="recuperacion">Recuperación de archivos</option>
@@ -161,28 +167,31 @@
                 </div>
 
                 <div class="ticket-form__group">
-                    <label for="correo" class="ticket-form__label">Correo electrónico de tu cuenta:</label>
+                    <label for="correo" class="ticket-form__label">Correo electrónico de tu cuenta <span class="ticket-form__obligatorio">(obligatorio)</span></label>
                     <input type="email" id="correo" name="correo" class="ticket-form__control" required
-                        placeholder="usuario@ejemplo.com">
+                        placeholder="usuario@ejemplo.com" autocomplete="email">
                 </div>
 
                 <div class="ticket-form__group">
-                    <label for="asunto" class="ticket-form__label">Asunto:</label>
+                    <label for="asunto" class="ticket-form__label">Asunto <span class="ticket-form__obligatorio">(obligatorio)</span></label>
                     <input type="text" id="asunto" name="asunto" class="ticket-form__control" required>
                 </div>
 
                 <div class="ticket-form__group">
-                    <label for="descripcion" class="ticket-form__label">Descripción detallada del problema:</label>
+                    <label for="descripcion" class="ticket-form__label">Descripción detallada del problema <span class="ticket-form__obligatorio">(obligatorio)</span></label>
                     <textarea id="descripcion" name="descripcion" class="ticket-form__control ticket-form__textarea"
                         required></textarea>
                 </div>
 
                 <div class="ticket-form__group">
-                    <label for="captura" class="ticket-form__label">Adjuntar captura de pantalla (opcional):</label>
-                    <input type="file" id="captura" name="captura" class="ticket-form__control" accept="image/*">
+                    <label for="captura" class="ticket-form__label">Adjuntar captura de pantalla (opcional)</label>
+                    <input type="file" id="captura" name="captura" class="ticket-form__control ticket-form__archivo" accept="image/*">
                 </div>
 
-                <button type="submit" class="button button--primary">Enviar solicitud</button>
+                <!-- El JS de soporte (6.4) escribe aquí el éxito o el error -->
+                <p class="mensaje" role="status" aria-live="polite"></p>
+
+                <button type="submit" class="button button--primary ticket-form__enviar">Enviar solicitud</button>
             </form>
         </section>
 
@@ -203,7 +212,7 @@
         </section>
         <section class="footer__seccion">
             <h2 class="footer__titulo">Más sobre nosotros</h2>
-            <ul class="footer_lista">
+            <ul class="footer__lista">
                 <li><a class="footer__link" href="privacidad.html">Aviso de privacidad</a></li>
                 <li><a class="footer__link" href="terminos.html">Términos de servicio</a></li>
             </ul>

@@ -1,0 +1,203 @@
+/* privacidad.css — páginas de texto legal: privacidad.html y terminos.html.
+
+   Decisión (tarea 6.6): términos usa ESTE archivo en vez de tener terminos.css.
+   Las dos páginas son del mismo tipo (texto largo con índice y secciones) y usan
+   exactamente las mismas clases. Dos archivos iguales obligarían a copiar cada
+   regla dos veces, que es justo lo que el capítulo 1 quiere evitar.
+
+   ÍNDICE
+   1. Contenedor de la página (.legal)
+   2. Secciones y encabezado
+   3. Texto largo: ancho, espacios y listas
+   4. Índice y "Volver al índice"
+   5. Tarjetas de comparación (.legal-tarjeta)
+   6. Preguntas desplegables (.legal-pregunta)
+   7. Hover
+*/
+
+/* 1. Contenedor de la página */
+.legal {
+    background-color: var(--color-fondo);
+    padding: var(--margen-base);
+    display: flex;
+    flex-direction: column;
+    gap: var(--margen-base);
+}
+
+/* 2. Secciones: tarjetas centradas con ancho máximo de lectura */
+.legal__seccion {
+    width: 100%;
+    max-width: 75ch;
+    margin-inline: auto;
+    background-color: var(--color-superficie);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-grande);
+    padding: var(--margen-base);
+    /* El índice lleva aquí: el título queda visible y con aire arriba */
+    scroll-margin-top: var(--margen-base);
+}
+
+.legal__titulo {
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+    line-height: 1.2;
+}
+
+.legal__resaltado {
+    color: var(--color-acento);
+}
+
+.legal__subtitulo {
+    color: var(--color-texto-atenuado);
+}
+
+/* 3. Texto largo.
+   "Búho" (* + *): espacio solo ENTRE hermanos, nunca antes del primero
+   ni después del último. Así no se pone margin a cada elemento. */
+.legal__seccion > * + * {
+    margin-top: 1em;
+}
+
+.legal__seccion h2 {
+    margin-bottom: 0;
+    font-size: var(--font-size-medio);
+}
+
+.legal__seccion h3 {
+    font-size: var(--font-size-normal);
+}
+
+/* El reset deja las listas sin padding: las viñetas se salían de la caja */
+.legal__seccion ul,
+.legal__seccion ol {
+    padding-inline-start: 1.5em;
+}
+
+.legal__seccion li + li {
+    margin-top: 0.4em;
+}
+
+.legal__seccion li::marker {
+    color: var(--color-acento);
+}
+
+.legal__seccion a {
+    color: var(--color-acento);
+    text-underline-offset: 0.2em;
+}
+
+.legal__seccion strong {
+    color: var(--color-texto-principal);
+}
+
+/* 4. Índice y "Volver al índice" */
+.legal__indice {
+    columns: 2 18rem;
+    column-gap: var(--margen-base);
+}
+
+.legal__indice li {
+    break-inside: avoid;
+}
+
+.legal__volver {
+    text-align: right;
+    font-size: var(--font-size-small);
+}
+
+/* 5. Tarjetas de comparación ("Así lo hacen otros") */
+.legal__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--margen-small);
+}
+
+.legal-tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    background-color: var(--color-superficie-elevada);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-normal);
+    padding: var(--margen-small);
+}
+
+.legal-tarjeta__titulo {
+    font-size: var(--font-size-normal);
+}
+
+.legal-tarjeta__texto {
+    flex-grow: 1;
+    font-size: var(--font-size-small);
+}
+
+.legal-tarjeta__link {
+    align-self: flex-start;
+    font-family: var(--fuente-principal);
+    font-size: var(--font-size-small);
+}
+
+/* 6. Preguntas desplegables */
+.legal__preguntas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.legal-pregunta {
+    background-color: var(--color-superficie-elevada);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-normal);
+}
+
+.legal-pregunta__resumen {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--margen-small);
+    min-height: var(--boton-tactil-min);
+    padding: 0.5rem var(--margen-small);
+    cursor: pointer;
+    list-style: none;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-principal);
+}
+
+/* Quita el triángulo nativo (Safari usa el pseudoelemento antiguo) */
+.legal-pregunta__resumen::-webkit-details-marker {
+    display: none;
+}
+
+/* Flecha propia que gira cuando la pregunta está abierta */
+.legal-pregunta__resumen::after {
+    content: "▸";
+    color: var(--color-acento);
+    transition: transform var(--tiempo-transicion) ease;
+}
+
+.legal-pregunta[open] > .legal-pregunta__resumen::after {
+    transform: rotate(90deg);
+}
+
+.legal-pregunta__respuesta {
+    margin: 0 var(--margen-small) var(--margen-small);
+    padding-top: 0.75rem;
+    border-top: 0.1rem solid var(--color-borde-suave);
+    font-size: var(--font-size-small);
+}
+
+/* 7. Hover */
+@media (hover: hover) {
+    .legal-pregunta__resumen:hover {
+        color: var(--color-acento);
+    }
+
+    .legal__seccion a:hover {
+        color: var(--color-acento-hover);
+    }
+}
+
+@media (max-width: 767px) {
+    .legal__seccion {
+        padding: var(--margen-small);
+    }
+}

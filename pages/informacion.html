@@ -8,11 +8,11 @@
 
     <!-- Información de pestaña-->
     <link rel="icon" type="image/jpeg" href="../assets/icons/Icono_logo.jpg">
-    <title>Sobre nosotros</title>
+    <title>Temu Drive | Sobre nosotros</title>
 
     <!-- Metadatos para SEO y redes sociales -->
     <meta name="description"
-        content="Temu Drive es un proyecto de almacenamiento en la nube que permite a los usuarios guardar, compartir y acceder a sus archivos de manera segura, sin necesidad de descargar software, todo desde la red.">
+        content="Quiénes somos: la historia de Temu Drive, el equipo que lo desarrolla y cómo contactarnos.">
     <meta name="Keywords" content="HTML, CSS, almacenamiento en la nube">
     <meta name="robots" content="index, follow">
 
@@ -23,7 +23,9 @@
     <meta property="og:type" content="website">
 
     <link rel="stylesheet" href="../css/base.css">
-    <link rel="stylesheet" href="../css/soporte.css">
+    <link rel="stylesheet" href="../css/informacion.css">
+    <!-- Primero que nada: aplica el tema guardado (sin defer, para que no parpadee) -->
+    <script src="../js/tema.js"></script>
 </head>
 
 <body class="layout" id="body">
@@ -57,41 +59,50 @@
         </button>
     </header>
 
-    <main class="main">
-        <section class="main__intro">
-            <section class="main__intro-titulo">
-                <h1 class="main__subtitle">Sobre nosotros</h1>
-            </section>
-            <p class="main__text">Temu Drive es un proyecto de almacenamiento en la nube que permite a los usuarios
-                guardar,
-                compartir y acceder a sus archivos de manera segura, sin necesidad de descargar software, todo desde la
-                red.
-                Nuestro objetivo es proporcionar una solución confiable y eficiente para el almacenamiento de datos,
-                garantizando la privacidad y seguridad de la información de nuestros usuarios.</p>
+    <main class="main info">
+        <section class="info__seccion info__seccion--intro">
+            <h1 class="info__titulo-principal">Sobre <span class="info__resaltado">nosotros</span></h1>
+            <p class="info__texto">Temu Drive es un proyecto de almacenamiento en la nube que permite guardar,
+                compartir y acceder a tus archivos de manera segura, sin descargar ningún programa: todo desde el
+                navegador. Nuestro objetivo es ofrecer una forma confiable y eficiente de guardar tus datos,
+                cuidando la privacidad y la seguridad de tu información.</p>
         </section>
 
-        <section class="main__historia">
-            <h2 class="main__historia-titulo">Nuestra Historia</h2>
-            <p class="main__text">Temu Drive es un proyecto de almacenamiento web diseñado a las adversidades personales
-                de uno de los desarrolladores, el cual busca ofrecer una solución innovadora para todos aquellos que
-                buscan no dejar sus archivos personales a grandes personas y quieran mantener de manera segura, y
-                accesible su información.</p>
+        <section class="info__seccion" aria-labelledby="titulo-historia">
+            <h2 class="info__titulo" id="titulo-historia">Nuestra historia</h2>
+            <p class="info__texto">Temu Drive nació de una necesidad personal de uno de sus desarrolladores: tener
+                un lugar seguro y accesible para sus archivos sin dejarlos en manos de grandes empresas. De ahí
+                surgió la idea de ofrecer la misma solución a cualquier persona que piense igual.</p>
         </section>
 
-        <section class="main__desarrolladores">
-            <h2 class="main__desarrolladores-titulo">Nuestro Equipo</h2>
-            <p class="main__text">El equipo de Temu Drive está compuesto por un grupo de estudiantes de desarroladores
-                de software y apasaionados en el desarrollo de proyectos web, que trabajan juntos para crear una
-                plataforma de almacenamiento en la nube confiable y segura.
-                nube.</p>
+        <section class="info__seccion" aria-labelledby="titulo-equipo">
+            <h2 class="info__titulo" id="titulo-equipo">Nuestro equipo</h2>
+            <p class="info__texto">Somos estudiantes de desarrollo de software, apasionados por los proyectos web,
+                que trabajamos juntos para crear una plataforma de almacenamiento en la nube confiable y segura.</p>
+
+            <ul class="equipo">
+                <li class="equipo__tarjeta">
+                    <span class="equipo__iniciales" aria-hidden="true">AR</span>
+                    <div>
+                        <h3 class="equipo__nombre">Amukiri Romero Peláez</h3>
+                        <p class="equipo__rol">Sitio público, cuentas de usuario y panel de usuarios</p>
+                    </div>
+                </li>
+                <li class="equipo__tarjeta">
+                    <span class="equipo__iniciales" aria-hidden="true">JR</span>
+                    <div>
+                        <h3 class="equipo__nombre">Alfonso Jacobo Rodríguez García</h3>
+                        <p class="equipo__rol">Mi unidad, archivos y planes</p>
+                    </div>
+                </li>
+            </ul>
         </section>
 
-        <section class="main__contactos">
-            <h2 class="main__contactos-titulo">Contáctanos</h2>
-            <p class="main__text">Si tienes alguna pregunta, sugerencia o comentario, no dudes en ponerte en contacto
-                con
-                nosotros. Puedes enviarnos un correo electrónico a <a
-                    href="mailto:info@temudrive.com">info@temudrive.com</a>.</p>
+        <section class="info__seccion" aria-labelledby="titulo-contacto">
+            <h2 class="info__titulo" id="titulo-contacto">Contáctanos</h2>
+            <p class="info__texto">¿Tienes alguna pregunta, sugerencia o comentario? Escríbenos a
+                <a class="info__enlace" href="mailto:info@temudrive.com">info@temudrive.com</a> o visita el
+                <a class="info__enlace" href="soporte.html">centro de soporte</a>.</p>
         </section>
     </main>
     <footer class="footer">
@@ -109,7 +120,7 @@
         </section>
         <section class="footer__seccion">
             <h2 class="footer__titulo">Más sobre nosotros</h2>
-            <ul class="footer_lista">
+            <ul class="footer__lista">
                 <li><a class="footer__link" href="privacidad.html">Aviso de privacidad</a></li>
                 <li><a class="footer__link" href="terminos.html">Términos de servicio</a></li>
             </ul>

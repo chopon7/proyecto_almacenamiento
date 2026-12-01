@@ -1,0 +1,117 @@
+/* informacion.css — solo lo de pages/informacion.html ("Sobre nosotros").
+   Lo común (header, footer, botones, variables) ya está en base.css.
+
+   ÍNDICE
+   1. Contenedor de la página
+   2. Secciones como tarjetas
+   3. Títulos y texto
+   4. Nuestro equipo
+   5. Responsive
+*/
+
+/* 1. Contenedor */
+.info {
+    background-color: var(--color-fondo);
+    padding: var(--margen-base);
+    display: flex;
+    flex-direction: column;
+    gap: var(--margen-base);
+}
+
+/* 2. Secciones como tarjetas, centradas y con ancho de lectura */
+.info__seccion {
+    width: 100%;
+    max-width: 70ch;
+    margin-inline: auto;
+    background-color: var(--color-superficie);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-grande);
+    padding: var(--margen-base);
+    display: flex;
+    flex-direction: column;
+    gap: var(--margen-small);
+}
+
+/* La primera tarjeta destaca con una línea de acento (A3) */
+.info__seccion--intro {
+    border-top: 0.3rem solid var(--color-acento);
+}
+
+/* 3. Títulos y texto */
+.info__titulo-principal {
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+    line-height: 1.2;
+}
+
+.info__resaltado {
+    color: var(--color-acento);
+}
+
+.info__titulo {
+    margin-bottom: 0;
+    font-size: var(--font-size-medio);
+}
+
+.info__texto {
+    color: var(--color-texto-secundario);
+}
+
+.info__enlace {
+    color: var(--color-acento);
+    text-underline-offset: 0.2em;
+}
+
+/* 4. Nuestro equipo */
+.equipo {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--margen-small);
+}
+
+.equipo__tarjeta {
+    display: flex;
+    align-items: center;
+    gap: var(--margen-small);
+    background-color: var(--color-superficie-elevada);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-normal);
+    padding: var(--margen-small);
+}
+
+/* Círculo con las iniciales (en lugar de foto) */
+.equipo__iniciales {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background-color: var(--color-acento);
+    color: var(--color-texto-invertido);
+    font-family: var(--fuente-principal);
+    font-size: var(--font-size-medio);
+}
+
+.equipo__nombre {
+    font-size: var(--font-size-normal);
+    line-height: 1.3;
+}
+
+.equipo__rol {
+    font-size: var(--font-size-small);
+    color: var(--color-texto-atenuado);
+}
+
+@media (hover: hover) {
+    .info__enlace:hover {
+        color: var(--color-acento-hover);
+    }
+}
+
+/* 5. Responsive */
+@media (max-width: 767px) {
+    .info__seccion {
+        padding: var(--margen-small);
+    }
+}

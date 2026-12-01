@@ -1,4 +1,16 @@
-/* Main y secciones de soporte */
+/* soporte.css — solo lo de pages/soporte.html.
+   Información, privacidad y términos ya tienen su propio CSS.
+
+   ÍNDICE
+   1. Contenedor y secciones
+   2. Portada: título, estado y buscador
+   3. Categorías
+   4. Preguntas frecuentes
+   5. Formulario de ticket
+   6. Hover y responsive
+*/
+
+/* 1. Contenedor y secciones */
 .main {
     background-color: var(--color-fondo);
     padding: var(--margen-base);
@@ -9,19 +21,45 @@
 
 .support-section {
     background-color: var(--color-superficie);
-    border: 0.1rem solid var(--color-borde);
-    border-radius: 8px;
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-grande);
     padding: var(--margen-base);
 }
 
-/* Buscador */
+/* 2. Portada */
+.support-hero__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem var(--margen-small);
+    margin-bottom: 0.5rem;
+}
+
 .support-hero__title {
     font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
-    margin-bottom: 0.5rem;
 }
 
 .support-hero__title--highlight {
     color: var(--color-acento);
+}
+
+/* Etiqueta "Estado: Operativo": punto + texto, en forma de pastilla */
+.estado-servicio {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.75rem;
+    border: 1px solid var(--color-acento);
+    border-radius: var(--boton-radio-pastilla);
+    color: var(--color-acento);
+    font-size: var(--font-size-small);
+}
+
+.estado-servicio__punto {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background-color: var(--color-acento);
 }
 
 .support-hero__subtitle {
@@ -38,22 +76,23 @@
 
 .support-search__label {
     width: 100%;
-    font-size: 0.9rem;
+    font-size: var(--font-size-small);
     color: var(--color-texto-secundario);
 }
 
 .support-search__input {
     flex: 1 1 16rem;
+    min-height: var(--boton-tactil-min);
     padding: 0.75rem 1rem;
     background-color: var(--color-fondo);
     color: var(--color-texto-principal);
     border: 0.1rem solid var(--color-borde);
-    border-radius: 6px;
+    border-radius: var(--boton-radio-normal);
     font-family: var(--fuente-secundaria);
-    font-size: 1rem;
+    font-size: var(--font-size-normal);
 }
 
-/* Categorías */
+/* 3. Categorías */
 .categories__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
@@ -62,8 +101,8 @@
 
 .category-card {
     background-color: var(--color-superficie-elevada);
-    border: 0.1rem solid var(--color-borde);
-    border-radius: 6px;
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-normal);
     padding: var(--margen-small);
     display: flex;
     flex-direction: column;
@@ -72,20 +111,21 @@
 }
 
 .category-card__title {
-    font-size: 1.15rem;
+    font-size: var(--font-size-normal);
 }
 
 .category-card__desc {
     color: var(--color-texto-secundario);
-    font-size: 0.9rem;
+    font-size: var(--font-size-small);
 }
 
 .category-card__link {
     color: var(--color-acento);
     text-decoration: none;
     font-family: var(--fuente-principal);
-    font-size: 0.9rem;
+    font-size: var(--font-size-small);
     position: relative;
+    align-self: flex-start;
     transition: color var(--tiempo-transicion) ease;
 }
 
@@ -100,11 +140,7 @@
     transition: width var(--tiempo-transicion) ease;
 }
 
-.category-card__link:hover::after {
-    width: 100%;
-}
-
-/* Preguntas frecuentes*/
+/* 4. Preguntas frecuentes */
 .faq__list {
     display: flex;
     flex-direction: column;
@@ -113,33 +149,57 @@
 
 .faq-item {
     background-color: var(--color-superficie-elevada);
-    border: 0.1rem solid var(--color-borde);
-    border-radius: 6px;
-    padding: var(--margen-small);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-normal);
 }
 
 .faq-item__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--margen-small);
+    min-height: var(--boton-tactil-min);
+    padding: 0.5rem var(--margen-small);
     cursor: pointer;
+    list-style: none;
     color: var(--color-texto-principal);
     font-family: var(--fuente-principal);
-    font-size: 1.05rem;
+    font-size: var(--font-size-normal);
 }
 
-.faq-item__answer {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 0.1rem solid var(--color-borde);
+/* Quita el triángulo nativo (Safari usa el pseudoelemento antiguo) */
+.faq-item__summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Flecha propia que gira con el atributo [open] de <details> */
+.faq-item__summary::after {
+    content: "▸";
+    flex-shrink: 0;
     color: var(--color-acento);
-    font-size: 0.95rem;
+    transition: transform var(--tiempo-transicion) ease;
 }
 
-/* Formulario de ticket */
+.faq-item[open] > .faq-item__summary::after {
+    transform: rotate(90deg);
+}
+
+/* Respuesta en color de texto normal (antes iba en verde acento) */
+.faq-item__answer {
+    margin: 0 var(--margen-small) var(--margen-small);
+    padding-top: 0.75rem;
+    border-top: 0.1rem solid var(--color-borde-suave);
+    color: var(--color-texto-secundario);
+    font-size: var(--font-size-small);
+}
+
+/* 5. Formulario de ticket */
 .ticket-form {
     display: flex;
     flex-direction: column;
     gap: var(--margen-small);
     width: 100%;
-    max-width: 100rem;
+    max-width: 48rem;
 }
 
 .ticket-form__group {
@@ -150,18 +210,23 @@
 
 .ticket-form__label {
     color: var(--color-texto-principal);
-    font-size: 0.9rem;
+    font-size: var(--font-size-small);
+}
+
+.ticket-form__obligatorio {
+    color: var(--color-texto-atenuado);
 }
 
 .ticket-form__control {
     width: 100%;
+    min-height: var(--boton-tactil-min);
     padding: 0.7rem 0.9rem;
     background-color: var(--color-fondo);
     color: var(--color-texto-principal);
     border: 0.1rem solid var(--color-borde);
-    border-radius: 6px;
+    border-radius: var(--boton-radio-normal);
     font-family: var(--fuente-secundaria);
-    font-size: 0.95rem;
+    font-size: var(--font-size-small);
 }
 
 .ticket-form__textarea {
@@ -169,50 +234,43 @@
     resize: vertical;
 }
 
-/* Botones */
-.button {
-    text-decoration: none;
-    display: inline-block;
-    padding: 0.75rem 1.4rem;
-    border: 0.1rem solid transparent;
-    border-radius: 6px;
-    font-weight: bold;
-    cursor: pointer;
-    font-family: var(--fuente-principal);
-    font-size: 0.95rem;
-    transition: transform var(--tiempo-transicion) ease, background-color var(--tiempo-transicion) ease;
+/* Botón interno del input de archivo con el estilo de .button--secondary */
+.ticket-form__archivo {
+    padding: 0.4rem;
 }
 
-.button--primary {
-    background-color: var(--color-acento);
-    color: var(--color-texto-invertido);
-}
-
-.button--secondary {
+.ticket-form__archivo::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.5rem 1rem;
     background-color: var(--color-superficie-elevada);
     color: var(--color-texto-principal);
-    border-color: var(--color-borde);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--boton-radio-normal);
+    font-family: var(--fuente-principal);
+    cursor: pointer;
 }
 
-.button:active {
-    transform: scale(0.97);
+.ticket-form__enviar {
+    align-self: flex-start;
 }
 
-
-/* 6. Media Queries Interactivas / Accesibilidad */
+/* 6. Hover y responsive */
 @media (hover: hover) {
-
-    .header__link:hover,
-    .category-card__link:hover,
-    .footer__link:hover {
-        color: var(--color-acento);
-    }
-
-    .header__link:hover::after {
+    .category-card__link:hover::after {
         width: 100%;
     }
 
-    .button:hover {
-        transform: scale(1.03);
+    .faq-item__summary:hover {
+        color: var(--color-acento);
+    }
+
+    .ticket-form__archivo::file-selector-button:hover {
+        border-color: var(--color-acento);
+    }
+}
+
+@media (max-width: 767px) {
+    .support-section {
+        padding: var(--margen-small);
     }
 }
