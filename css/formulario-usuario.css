@@ -14,13 +14,25 @@
     transition: background-color var(--tiempo-transicion) ease, border-color var(--tiempo-transicion) ease, box-shadow var(--tiempo-transicion) ease;
 }
 
-
 .formulario-h2 {
     color: var(--color-acento);
     margin-bottom: min(1.5rem, 3vw);
     text-align: center;
     font-family: var(--fuente-principal);
     font-size: clamp(1.3rem, 1.15rem + 0.6vw, 1.6rem);
+}
+
+.formulario__link{
+    font-family: var(--fuente-principal);
+    text-align: center;
+    margin-top: max(1rem, 1.2vw);
+    font-size: clamp(0.8rem, 0.75rem + 0.2vw, 0.9rem);
+    color: var(--color-acento);
+    transition: color var(--tiempo-transicion) ease;
+
+    &:hover {
+        color: var(--color-acento-hover);
+    }
 }
 
 .formulario__grupo {

@@ -1,3 +1,10 @@
+// HERRAMIENTAS IMPORTADAS DE OTROS ARCHIVOS 
+import { 
+    mostrarError, 
+    limpiarErrores, 
+    limpiarError, 
+    mostrarMensaje } from "./ui.js";
+
 import {
     esNombreValido,
     esEmailValido,
@@ -6,167 +13,509 @@ import {
     esTerminosAceptados
 } from "./validators.js";
 
-import {
-    limpiarErrores,
-    limpiarError,
-    mostrarErroresNativos,
-    mostrarMensaje
-} from "./ui.js";
-
+// CONEXIÓN CON LOS ELEMENTOS VISUALES DE LA PÁGINA 
 const URL_API = "../api/usuarios.php";
+const marco = document.querySelector(".archivos"); // Zona donde se dibujan los archivos
+const estado = document.querySelector(".estado"); // Texto que muestra cuántos archivos hay o si están cargando
+const estadoVacio = document.querySelector(".estado-vacio"); // Aviso cuando no hay resultados
+const botonTema = document.querySelector(".header__theme"); // Botón para cambiar entre modo claro y oscuro
+const inputBusqueda = document.querySelector("#buscador-archivos"); // Caja de texto del buscador
+const botonBuscar = document.querySelector(".header__barra-boton"); // Botón de la lupa
+const botonCuenta = document.querySelector(".header__cuenta-boton"); // Botón del perfil de usuario
+const menuCuenta = document.querySelector(".header__cuenta-opciones"); // Menú desplegable de la cuenta
 
-const header = document.querySelector(".header");
-const burger = document.querySelector(".header__burger");
-const modo = document.querySelector(".header__theme");
-const cuenta = document.querySelector(".header__cuenta-boton");
-const opcionesCuenta = document.querySelector(".header__cuenta-opciones");
+// Elementos del menú lateral y la ruta superior
+const botonesVistaSidebar = document.querySelectorAll(".sidebar__enlace[data-vista]"); // Botones de la barra izquierda
+const tituloPrincipal = document.querySelector(".main__titulo"); // Título grande de la sección actual
+const listaBreadcrumb = document.querySelector(".breadcrumb__lista"); // Ruta de navegación superior
 
+// Botones de filtros, orden y vista
+const botonesFiltro = document.querySelectorAll(".filtro-btn[data-tipo]"); // Botones para filtrar por tipo
+const selectOrden = document.querySelector("#ordenar-por"); // Selector para ordenar (A-Z, fecha, etc.)
+const botonesModoVista = document.querySelectorAll(".botones__vista .boton-icono[data-vista-modo]"); // Botones de cuadrícula o lista
+const botonesLimpiar = document.querySelectorAll(".boton-limpiar"); // Botones para borrar los filtros
+
+// Nombres usados para guardar datos en la memoria del navegador
+const CLAVE_TEMA = "tema";
+const CLAVE_VISTA_MODO = "vista_modo";
+const CLAVE_DESTACADOS = "archivos_destacados";
+const CLAVE_PAPELERA = "archivos_papelera";
+
+// BLOQUE 1: FORMULARIO DE REGISTRO E INICIO DE SESIÓN
 const form = document.getElementById("formulario");
-const listaUsuarios = document.getElementById("lista-usuarios");
-const estadoUsuarios = document.getElementById("estado-usuarios");
 
-// Menú y cambio de tema
-function setMenu(open) {
-    header?.classList.toggle("header--open", open);
-}
+// Este bloque solo se activa si estamos en una página que tiene el formulario de acceso
+if (form) {
+    // Detecta automáticamente si estamos registrando una cuenta nueva o iniciando sesión
+    const esRegistro = Boolean(form.elements["nombre_usuario"]);
 
-function setModo() {
-    document.documentElement.classList.toggle("claro");
-}
-
-modo?.addEventListener("click", () => {
-    setModo();
-});
-
-burger?.addEventListener("click", () => {
-    setMenu(!header.classList.contains("header--open"));
-});
-
-cuenta?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const abierto = opcionesCuenta?.classList.toggle("abierto");
-    cuenta.setAttribute("aria-expanded", abierto);
-});
-
-document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-        setMenu(false);
-        opcionesCuenta?.classList.remove("abierto");
-    }
-});
-
-// Validación de campos individuales
-function validarNombre(campo) {
-    campo.setCustomValidity(esNombreValido(campo.value) ? "" : "El nombre debe tener al menos 3 caracteres");
-}
-
-function validarCorreo(campo) {
-    campo.setCustomValidity(esEmailValido(campo.value) ? "" : "Correo electrónico inválido");
-}
-
-function validarContrasenia(campo) {
-    campo.setCustomValidity(esContraseniaValida(campo.value) ? "" : "La contraseña debe tener al menos 8 caracteres");
-}
-
-function validarTerminos(campo) {
-    campo.setCustomValidity(esTerminosAceptados(campo.checked) ? "" : "Debes aceptar los términos y condiciones");
-}
-
-function validarFormulario() {
-    validarNombre(form.elements.nombre_usuario);
-    validarCorreo(form.elements.correo);
-    validarContrasenia(form.elements.contrasenia);
-    validarTerminos(form.elements.terminos_aceptados);
-
-    const plan = form.querySelector('input[name="plan"]:checked');
-
-    return plan && esPlanValido(plan.value) && form.checkValidity();
-}
-
-// Peticiones a la API en PHP (GET y POST)
-async function cargarUsuarios() {
-    estadoUsuarios.classList.remove("error");
-    estadoUsuarios.textContent = "Cargando usuarios...";
-
-    try {
-        const respuesta = await fetch(URL_API);
-        if (!respuesta.ok) {
-            throw new Error(`Error HTTP ${respuesta.status}`);
+    // Quita la alerta roja de un campo en cuanto el usuario empieza a corregir lo que escribió
+    form.addEventListener("input", (e) => {
+        if (e.target.matches("input")) {
+            limpiarError(e.target);
         }
-
-        const usuarios = await respuesta.json();
-
-        if (usuarios.length === 0) {
-            estadoUsuarios.textContent = "Aún no hay usuarios registrados.";
-            listaUsuarios.replaceChildren();
-            return;
-        }
-
-        estadoUsuarios.textContent = "";
-    } catch (error) {
-        console.error(error);
-        estadoUsuarios.classList.add("error");
-        estadoUsuarios.textContent = "No se pudieron cargar los usuarios. Verifica que el servidor PHP esté encendido.";
-    }
-}
-
-async function registrarUsuario(nuevoUsuario) {
-    const respuesta = await fetch(URL_API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nuevoUsuario),
     });
 
-    const datos = await respuesta.json();
+    // Se ejecuta cuando el usuario presiona el botón de enviar el formulario
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault(); // Evita que la página se recargue sola
+        limpiarErrores(form); // Borra avisos de intentos anteriores
+        mostrarMensaje(form, "");
 
-    if (!respuesta.ok) {
-        throw new Error(datos.error ?? "No se pudo registrar el usuario");
-    }
+        const correo      = form.elements["correo"].value;
+        const contrasenia = form.elements["contrasenia"].value;
+        let hayError = false;
 
-    return datos;
+        // Revisa que el correo y la contraseña cumplan las reglas básicas
+        if (!esEmailValido(correo)) {
+            mostrarError(form, "correo", "Ingresa un correo electrónico válido.");
+            hayError = true;
+        }
+        if (!esContraseniaValida(contrasenia)) {
+            mostrarError(form, "contrasenia", "La contraseña debe tener al menos 8 caracteres.");
+            hayError = true;
+        }
+
+        // Prepara el paquete de datos básicos que se enviarán al servidor
+        const payload = {
+            action: esRegistro ? "register" : "login",
+            correo,
+            contrasenia
+        };
+
+        // Si es un registro nuevo, revisa también el nombre, el plan y los términos
+        if (esRegistro) {
+            const nombre_usuario     = form.elements["nombre_usuario"].value;
+            const plan               = form.elements["plan"].value;
+            const terminos_aceptados = form.elements["terminos_aceptados"].checked;
+
+            if (!esNombreValido(nombre_usuario)) {
+                mostrarError(form, "nombre_usuario", "El nombre debe tener al menos 3 caracteres.");
+                hayError = true;
+            }
+            if (!esPlanValido(plan)) {
+                mostrarError(form, "plan", "Selecciona una modalidad válida.");
+                hayError = true;
+            }
+            if (!esTerminosAceptados(terminos_aceptados)) {
+                mostrarError(form, "terminos_aceptados", "Debes aceptar los términos y condiciones.");
+                hayError = true;
+            }
+
+            // Agrega los datos extra al paquete
+            payload.nombre_usuario     = nombre_usuario;
+            payload.plan               = plan;
+            payload.terminos_aceptados = terminos_aceptados;
+        }
+
+        // Si algún dato estuvo mal, detiene el proceso y no envía nada al servidor
+        if (hayError) return;
+
+        // Envía los datos al servidor para crear la cuenta o verificar el acceso
+        try {
+            const respuesta = await fetch("../api/auth.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await respuesta.json();
+
+            // Si el servidor rechaza los datos (ej. contraseña incorrecta), muestra el error
+            if (!respuesta.ok || !data.ok) {
+                if (data.campo) {
+                    mostrarError(form, data.campo, data.error);
+                } else {
+                    mostrarMensaje(form, data.error || "Ocurrió un error inesperado.", true);
+                }
+                return;
+            }
+
+            // Si todo salió bien, muestra un mensaje de éxito y redirige al usuario tras casi 1 segundo
+            mostrarMensaje(form, data.mensaje, false);
+
+            setTimeout(() => {
+                if (esRegistro) {
+                    window.location.href = "iniciar-sesion.html"; // Si se registró, lo manda a iniciar sesión
+                } else {
+                    window.location.href = "../pages/main.html"; // Si inició sesión, entra a sus archivos
+                }
+            }, 800);
+
+        } catch (error) {
+            console.error(error);
+            mostrarMensaje(form, "No se pudo conectar con el servidor.", true);
+        }
+    });
 }
 
-// Eventos del formulario
-form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    limpiarErrores(form);
-    mostrarMensaje(form, "");
+// BLOQUE 2: GESTIÓN Y VISUALIZACIÓN DE ARCHIVOS
+// Relación entre el tipo de archivo y la imagen de su ícono
+const ICONOS = {
+    documento: "Icono_Documento_Texto.webp",
+    audio: "Icono_Audio.webp",
+    video: "Icono_Video.webp",
+    imagen: "Icono_Imagen.webp",
+    datos: "Icono_Datos.webp",
+    comprimido: "Icono_Comprimidos-Empaquetados.webp",
+};
 
-    if (!validarFormulario()) {
-        mostrarErroresNativos(form);
+// Nombres de las secciones para mostrarlos en pantalla
+const TITULOS_VISTA = {
+    "mi-unidad": "Mi unidad",
+    "recientes": "Recientes",
+    "destacados": "Destacados",
+    "compartidos": "Compartidos conmigo",
+    "papelera": "Papelera",
+};
+
+// Variables que guardan el estado actual de la pantalla
+let todosLosArchivos = []; // Lista completa de archivos cargados
+let vistaActual = "mi-unidad"; // Sección activa en el menú lateral
+let tipoFiltro = "todos"; // Tipo de archivo filtrado
+let criterioOrden = "nombre-asc"; // Orden elegido (A-Z por defecto)
+let textoBusqueda = ""; // Texto escrito en el buscador
+let modoVista = leerJSON(CLAVE_VISTA_MODO, "cuadricula"); // Vista en cuadrícula o en lista
+
+// Listas guardadas en el navegador con los IDs de archivos marcados como favoritos o borrados
+let destacadosIds = new Set(leerJSON(CLAVE_DESTACADOS, []));
+let papeleraIds = new Set(leerJSON(CLAVE_PAPELERA, []));
+
+// --- FUNCIONES PARA GUARDAR Y LEER PREFERENCIAS EN EL NAVEGADOR ---
+function leerJSON(clave, valorPorDefecto) {
+    try {
+        const valorGuardado = localStorage.getItem(clave);
+        return valorGuardado ? JSON.parse(valorGuardado) : valorPorDefecto;
+    } catch {
+        return valorPorDefecto;
+    }
+}
+
+function guardarJSON(clave, valor) {
+    localStorage.setItem(clave, JSON.stringify(valor));
+}
+
+// MODO CLARO / OSCURO
+function sincronizarAriaTema() {
+    const esClaro = document.documentElement.classList.contains("claro");
+    botonTema?.setAttribute("aria-expanded", String(esClaro));
+}
+
+// Aplica el tema claro si el usuario lo había dejado seleccionado antes
+if (leerJSON(CLAVE_TEMA, "oscuro") === "claro") {
+    document.documentElement.classList.add("claro");
+}
+sincronizarAriaTema();
+
+// Alterna entre modo claro y oscuro al hacer clic y guarda la preferencia
+botonTema?.addEventListener("click", () => {
+    const esClaro = document.documentElement.classList.toggle("claro");
+    guardarJSON(CLAVE_TEMA, esClaro ? "claro" : "oscuro");
+    sincronizarAriaTema();
+});
+
+// MENÚ DESPLEGABLE DE LA CUENTA
+botonCuenta?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const abierto = menuCuenta?.classList.toggle("header__cuenta-opciones--abierto");
+    botonCuenta.setAttribute("aria-expanded", String(Boolean(abierto)));
+});
+
+// Cierra el menú de cuenta si se hace clic fuera de él
+document.addEventListener("click", (e) => {
+    if (!e.target.closest(".header__cuenta")) {
+        menuCuenta?.classList.remove("header__cuenta-opciones--abierto");
+        botonCuenta?.setAttribute("aria-expanded", "false");
+    }
+});
+
+// FORMATO DE FECHAS Y ACTUALIZACIÓN VISUAL
+// Convierte la fecha a un texto fácil de leer (ej. "1 dic 2026")
+function formatearFecha(fechaISO) {
+    return new Date(fechaISO + "T00:00").toLocaleDateString("es-MX", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+}
+
+// Actualiza el texto de la ruta superior según la sección elegida
+function actualizarBreadcrumb() {
+    if (!listaBreadcrumb) return;
+    const etiqueta = TITULOS_VISTA[vistaActual] ?? "Mi unidad";
+    listaBreadcrumb.innerHTML = `
+        <li class="breadcrumb__item">
+            <button class="breadcrumb__enlace breadcrumb__enlace--actual" type="button" data-ruta="/">
+                ${etiqueta}
+            </button>
+        </li>
+    `;
+}
+
+// Cambia el diseño entre cuadrícula y lista, resaltando el botón activo
+function aplicarModoVista() {
+    const esLista = modoVista === "lista";
+    marco?.classList.toggle("archivos--lista", esLista);
+
+    botonesModoVista.forEach((btn) => {
+        const activa = btn.dataset.vistaModo === modoVista;
+        btn.classList.toggle("boton-icono--activo", activa);
+    });
+}
+
+botonesModoVista.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        modoVista = btn.dataset.vistaModo || "cuadricula";
+        guardarJSON(CLAVE_VISTA_MODO, modoVista);
+        aplicarModoVista();
+    });
+});
+
+// BÚSQUEDA, MENÚ LATERAL Y FILTROS
+function ejecutarBusqueda() {
+    textoBusqueda = (inputBusqueda?.value ?? "").trim().toLowerCase();
+    renderizarArchivos();
+}
+
+inputBusqueda?.addEventListener("input", ejecutarBusqueda);
+botonBuscar?.addEventListener("click", ejecutarBusqueda);
+
+// Cambia de sección al hacer clic en los enlaces del menú lateral
+botonesVistaSidebar.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        vistaActual = btn.dataset.vista || "mi-unidad";
+        botonesVistaSidebar.forEach((b) => b.classList.toggle("sidebar__enlace--activo", b === btn));
+        if (tituloPrincipal) {
+            tituloPrincipal.textContent = TITULOS_VISTA[vistaActual] ?? "Mi unidad";
+        }
+        actualizarBreadcrumb();
+        renderizarArchivos();
+    });
+});
+
+// Filtra por tipo de archivo
+botonesFiltro.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        tipoFiltro = btn.dataset.tipo || "todos";
+        botonesFiltro.forEach((b) => b.classList.toggle("filtro-btn--activo", b === btn));
+        renderizarArchivos();
+    });
+});
+
+// Cambia el orden de los archivos
+selectOrden?.addEventListener("change", () => {
+    criterioOrden = selectOrden.value;
+    renderizarArchivos();
+});
+
+// Restablece la búsqueda y todos los filtros
+function limpiarFiltros() {
+    textoBusqueda = "";
+    tipoFiltro = "todos";
+    if (inputBusqueda) inputBusqueda.value = "";
+    botonesFiltro.forEach((b) => {
+        b.classList.toggle("filtro-btn--activo", b.dataset.tipo === "todos");
+    });
+    renderizarArchivos();
+}
+
+botonesLimpiar.forEach((btn) => {
+    btn.addEventListener("click", limpiarFiltros);
+});
+
+// FILTRADO Y ORDENAMIENTO DE ARCHIVOS
+function filtrarYOrdenarArchivos() {
+    const filtrados = todosLosArchivos.filter((archivo) => {
+        const enPapelera = papeleraIds.has(archivo.id);
+
+        // Separa los archivos borrados de los activos
+        if (vistaActual === "papelera" && !enPapelera) return false;
+        if (vistaActual !== "papelera" && enPapelera) return false;
+
+        // Filtra según la sección elegida (Destacados o Compartidos por otras personas)
+        if (vistaActual === "destacados" && !destacadosIds.has(archivo.id)) return false;
+        if (vistaActual === "compartidos" && archivo.propietario === "Tú") return false;
+
+        // Filtra por el tipo seleccionado
+        if (tipoFiltro !== "todos" && archivo.tipo !== tipoFiltro) return false;
+
+        // Filtra por lo que el usuario escribió en el buscador
+        if (textoBusqueda) {
+            const coincideNombre = archivo.nombre.toLowerCase().includes(textoBusqueda);
+            const coincideTipo = archivo.tipo.toLowerCase().includes(textoBusqueda);
+            const coincidePropietario = archivo.propietario.toLowerCase().includes(textoBusqueda);
+            if (!coincideNombre && !coincideTipo && !coincidePropietario) return false;
+        }
+
+        return true;
+    });
+
+    // Ordena los archivos resultantes según el criterio elegido
+    filtrados.sort((a, b) => {
+        switch (criterioOrden) {
+            case "nombre-desc": // Z a la A
+                return b.nombre.localeCompare(a.nombre, "es", { sensitivity: "base" });
+            case "fecha-desc": // Más nuevos primero
+                return b.fecha.localeCompare(a.fecha);
+            case "tamano-desc": // Ordena por número de ID de mayor a menor
+                return b.id - a.id;
+            case "nombre-asc": // A a la Z
+            default:
+                return a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" });
+        }
+    });
+
+    // En la sección "Recientes", prioriza los más nuevos si no se eligió otro orden
+    if (vistaActual === "recientes" && criterioOrden === "nombre-asc") {
+        filtrados.sort((a, b) => b.fecha.localeCompare(a.fecha));
+    }
+
+    return filtrados;
+}
+
+// MENÚ DE OPCIONES DE CADA ARCHIVO
+// Permite destacar o mandar a la papelera guardando el cambio directamente en el navegador
+async function abrirMenuArchivo(archivo) {
+    const esDestacado = destacadosIds.has(archivo.id);
+    const enPapelera = papeleraIds.has(archivo.id);
+
+    const { value: accion } = await Swal.fire({
+        title: archivo.nombre,
+        html: `<p style="font-size:0.9rem;margin:0;">Tipo: <strong>${archivo.tipo}</strong> · Propietario: <strong>${archivo.propietario}</strong> · Fecha: <strong>${formatearFecha(archivo.fecha)}</strong></p>`,
+        showCancelButton: true,
+        showDenyButton: true,
+        confirmButtonText: esDestacado ? "Quitar destacado" : "Destacar",
+        denyButtonText: enPapelera ? "Restaurar" : "Mover a papelera",
+        cancelButtonText: "Cerrar",
+    });
+
+    // Agrega o quita el archivo de la lista de destacados en el navegador
+    if (accion === true) {
+        if (esDestacado) {
+            destacadosIds.delete(archivo.id);
+        } else {
+            destacadosIds.add(archivo.id);
+        }
+        guardarJSON(CLAVE_DESTACADOS, [...destacadosIds]);
+        renderizarArchivos();
+    // Agrega o quita el archivo de la papelera en el navegador
+    } else if (accion === false) {
+        if (enPapelera) {
+            papeleraIds.delete(archivo.id);
+        } else {
+            papeleraIds.add(archivo.id);
+        }
+        guardarJSON(CLAVE_PAPELERA, [...papeleraIds]);
+        renderizarArchivos();
+    }
+}
+
+// CREACIÓN Y DIBUJADO DE TARJETAS EN PANTALLA
+function crearTarjeta(archivo) {
+    const icono = "../assets/icons/icon_format/" + (ICONOS[archivo.tipo] ?? ICONOS.documento);
+    const esDestacado = destacadosIds.has(archivo.id);
+
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "archivo";
+    tarjeta.innerHTML = `
+        <div class="archivo__cabecera">
+            <img class="icono archivo__icono" src="${icono}" alt="" width="20" height="20">
+            <span class="archivo__nombre"></span>
+            <button class="boton-icono archivo__opciones" type="button" aria-label="Más opciones">
+                <img class="icono" src="../assets/icons/icon_utils/Icono_mas_opciones.webp" alt="" width="20" height="20">
+            </button>
+        </div>
+        <div class="archivo__miniatura">
+            <img class="icono" src="${icono}" alt="" width="100" height="100">
+        </div>
+        <p class="archivo__pie">
+            <span>${archivo.propietario} · ${formatearFecha(archivo.fecha)}</span>
+            ${esDestacado ? '<span class="estrella" aria-label="Destacado">★</span>' : ""}
+        </p>`;
+
+    const nombre = tarjeta.querySelector(".archivo__nombre");
+    nombre.textContent = archivo.nombre;
+    nombre.title = archivo.nombre;
+
+    // Abre el menú de opciones al tocar los tres puntos
+    tarjeta.querySelector(".archivo__opciones")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        abrirMenuArchivo(archivo);
+    });
+
+    // Muestra una ventana con la información del archivo al tocar la tarjeta
+    tarjeta.addEventListener("click", () => {
+        Swal.fire({
+            icon: "info",
+            title: archivo.nombre,
+            text: `Propietario: ${archivo.propietario} | Tipo: ${archivo.tipo} | Fecha: ${formatearFecha(archivo.fecha)}`,
+            confirmButtonText: "Aceptar",
+        });
+    });
+
+    return tarjeta;
+}
+
+// Dibuja todos los archivos filtrados y actualiza los contadores o mensajes de vacío
+function renderizarArchivos() {
+    const visibles = filtrarYOrdenarArchivos();
+    const hayFiltrosActivos = Boolean(textoBusqueda) || tipoFiltro !== "todos";
+
+    botonesLimpiar.forEach((btn) => {
+        if (!btn.classList.contains("estado-vacio__boton")) {
+            btn.hidden = !hayFiltrosActivos;
+        }
+    });
+
+    marco?.replaceChildren(...visibles.map(crearTarjeta));
+    aplicarModoVista();
+
+    if (visibles.length === 0) {
+        estado.hidden = true;
+        if (estadoVacio) estadoVacio.hidden = false;
         return;
     }
 
-    const planSeleccionado = form.querySelector('input[name="plan"]:checked').value;
+    if (estadoVacio) estadoVacio.hidden = true;
+    estado.hidden = false;
+    estado.textContent = `Mostrando ${visibles.length} ${visibles.length === 1 ? "elemento" : "elementos"}.`;
+}
 
-    const nuevoUsuario = {
-        nombre_usuario: form.elements.nombre_usuario.value.trim(),
-        contrasenia: form.elements.contrasenia.value,
-        correo: form.elements.correo.value.trim(),
-        plan: planSeleccionado,
-        terminos_aceptados: form.elements.terminos_aceptados.checked,
-    };
+// CARGA INICIAL DE DATOS
+// Lee la lista de archivos desde un archivo local (archivos.json)
+async function cargarArchivos() {
+    estado.hidden = false;
+    estado.textContent = "Cargando archivos…";
+    if (estadoVacio) estadoVacio.hidden = true;
+    marco.replaceChildren();
 
     try {
-        const creado = await registrarUsuario(nuevoUsuario);
-        form.reset();
-        form.elements.nombre_usuario.focus();
-        mostrarMensaje(form, `Usuario "${creado.nombre_usuario}" registrado correctamente.`, false);
-        await cargarUsuarios();
+        const respuesta = await fetch("../data/archivos.json");
+        if (!respuesta.ok) {
+            throw new Error(`HTTP ${respuesta.status}`);
+        }
+        todosLosArchivos = await respuesta.json();
+
+        if (todosLosArchivos.length === 0) {
+            estado.textContent = "Todavía no tienes archivos.";
+            return;
+        }
+
+        renderizarArchivos();
     } catch (error) {
-        mostrarMensaje(form, error.message, true);
+        console.error(error);
+        estado.textContent = "No pudimos cargar tus archivos. Revisa tu conexión e inténtalo de nuevo.";
+
+        const r = await Swal.fire({
+            icon: "error",
+            title: "Error al cargar",
+            text: "No se pudieron obtener tus archivos.",
+            showCancelButton: true,
+            confirmButtonText: "Reintentar",
+            cancelButtonText: "Cerrar",
+        });
+        if (r.isConfirmed) cargarArchivos();
     }
-});
+}
 
-form.addEventListener("input", (e) => {
-    limpiarError(e.target);
-    mostrarMensaje(form, "");
-});
-
-form.addEventListener("reset", () => {
-    limpiarErrores(form);
-    mostrarMensaje(form, "");
-});
-
-// Cargar la lista inicial al abrir la página
-cargarUsuarios();
+cargarArchivos();
