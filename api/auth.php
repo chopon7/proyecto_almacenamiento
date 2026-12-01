@@ -16,8 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'autenticado' => true,
         'usuario' => [
             'id'     => $_SESSION['usuario_id'],
-            'nombre' => $_SESSION['usuario_nombre'],
-            'plan'   => $_SESSION['usuario_plan']
+            'nombre' => $_SESSION['nombre_usuario'],
+            'plan'   => $_SESSION['plan_id'],
+            'rol'    => $_SESSION['rol']
         ]
     ]);
     exit;
@@ -31,6 +32,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $input  = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 $action = $input['action'] ?? '';
+
+// ==========================================
+// 0. CERRAR SESIÓN (no necesita la base de datos, va antes del try)
+// ==========================================
+if ($action === 'logout') {
+    $_SESSION = [];
+    // Borra también la cookie de la sesión en el navegador
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    session_destroy();
+    echo json_encode(['ok' => true, 'mensaje' => 'Sesión cerrada correctamente.']);
+    exit;
+}
 
 try {   
     $pdo = conectar();

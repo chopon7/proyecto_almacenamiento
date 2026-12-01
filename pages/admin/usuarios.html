@@ -13,43 +13,38 @@
 
     <link rel="stylesheet" href="../../css/base.css">
     <link rel="stylesheet" href="../../css/admin.css">
-    <!-- Primero que nada: aplica el tema guardado (sin defer, para que no parpadee) -->
+    <!-- sin defer para que no parpadee el tema -->
     <script src="../../js/tema.js"></script>
 </head>
 
 <body class="layout admin">
 
-    <!-- Header del panel (igual que en index.html) -->
     <header class="header">
         <a class="header__brand" href="../../index.html">
             <img class="header__logo-img" src="../../assets/img/Icono_logo.webp" alt="" width="50" height="50">
             <span class="header__logo-text">Temu Drive · Admin</span>
         </a>
 
-        <p class="admin__usuario">Hola, <strong id="admin-nombre">…</strong></p>
+        <p class="admin__usuario">Admin: <strong id="admin-nombre">…</strong></p>
 
         <button class="header__theme" type="button" aria-label="Cambiar a tema claro">
             <img class="header__theme-img" src="../../assets/icons/modo_claro.png" alt="" width="26" height="26">
         </button>
+
+        <button class="button button--peligro admin__salir" type="button" id="cerrar-sesion">Cerrar sesión</button>
     </header>
 
-    <!-- Menú del panel: aquí la página actual es "Usuarios" -->
     <nav class="admin__menu" aria-label="Panel de administración">
         <ul class="admin__lista">
             <li><a class="admin__link" href="index.html">Resumen</a></li>
             <li><a class="admin__link admin__link--actual" href="usuarios.html" aria-current="page">Usuarios</a></li>
-            <li><a class="admin__link" href="planes.html">Planes</a></li>
-        </ul>
-        <ul class="admin__lista admin__lista--abajo">
-            <li><a class="admin__link" href="../../index.html">Ver el sitio</a></li>
-            <li><button class="admin__link admin__salir" type="button" id="cerrar-sesion">Cerrar sesión</button></li>
         </ul>
     </nav>
 
+    <!-- hidden hasta revisar que sea admin -->
     <main class="main admin__contenido" id="contenido" hidden>
         <h1>Usuarios</h1>
 
-        <!-- Filtros: buscar por nombre o correo (debounce 300 ms) y por plan -->
         <form class="filtros-usuarios" id="filtros" role="search" aria-label="Filtrar usuarios">
             <div class="campo">
                 <label for="buscar-usuario">Buscar por nombre o correo</label>
@@ -59,20 +54,21 @@
 
             <div class="campo">
                 <label for="filtro-plan">Plan</label>
-                <!-- Las opciones de planes las llena admin-usuarios.js con GET ../../api/planes.php -->
                 <select id="filtro-plan" name="plan">
                     <option value="">Todos los planes</option>
+                    <!-- los planes los pone el js -->
                 </select>
             </div>
 
             <button class="button button--secondary" type="reset" id="limpiar-filtros">Limpiar filtros</button>
+
+            <!-- type=button para que no mande el form de filtros -->
+            <button class="button button--primary" type="button" popovertarget="dialogo-crear">+ Crear usuario</button>
         </form>
 
-        <!-- Mensajes: "Cargando…", "3 usuarios encontrados", errores del servidor -->
         <p class="estado" id="estado" role="status" aria-live="polite"></p>
 
-        <!-- Solo la tabla hace scroll horizontal en celular (D3).
-             tabindex="0" para poder hacer scroll con el teclado. -->
+        <!-- tabindex para poder hacer scroll con teclado -->
         <div class="tabla-contenedor" tabindex="0" role="region" aria-labelledby="titulo-tabla">
             <table class="tabla">
                 <caption id="titulo-tabla">Usuarios registrados en Temu Drive</caption>
@@ -87,39 +83,131 @@
                         <th scope="col">Acciones</th>
                     </tr>
                 </thead>
-                <!-- admin-usuarios.js crea una fila por usuario a partir del <template> -->
                 <tbody id="cuerpo-tabla"></tbody>
             </table>
         </div>
 
-        <!-- Se muestra cuando la búsqueda no encuentra nada -->
         <p class="tabla-vacia" id="tabla-vacia" hidden>No hay usuarios que coincidan con la búsqueda.</p>
     </main>
 
-    <!-- Plantilla de UNA fila. El JS la clona, llena los datos y le pone data-id al <tr>.
-         El nombre va en <th scope="row"> para que el lector de pantalla diga
-         "Jacobo, Plan" al llegar a una celda. -->
+    <!-- dialogos: uno por accion, el js los llena -->
+
+    <!-- crear -->
+    <dialog class="dialogo" id="dialogo-crear" popover aria-labelledby="dialogo-crear-titulo">
+        <h2 class="dialogo__titulo" id="dialogo-crear-titulo">Crear usuario</h2>
+        <form class="dialogo__form" id="form-crear" novalidate>
+            <div class="campo">
+                <label for="crear-nombre">Nombre de usuario</label>
+                <input type="text" id="crear-nombre" name="nombre_usuario" minlength="3" maxlength="50" autocomplete="off" required>
+            </div>
+            <div class="campo">
+                <label for="crear-correo">Correo</label>
+                <input type="email" id="crear-correo" name="correo" maxlength="120" autocomplete="off" required>
+            </div>
+            <div class="campo">
+                <label for="crear-contrasenia">Contraseña (mínimo 8 caracteres)</label>
+                <input type="password" id="crear-contrasenia" name="contrasenia" minlength="8" autocomplete="new-password" required>
+            </div>
+            <div class="campo">
+                <label for="crear-plan">Plan</label>
+                <select id="crear-plan" name="plan_id" required></select>
+            </div>
+            <div class="campo">
+                <label for="crear-rol">Rol</label>
+                <select id="crear-rol" name="rol">
+                    <option value="usuario" selected>Usuario</option>
+                    <option value="admin">Administrador</option>
+                </select>
+            </div>
+            <p class="mensaje" role="alert"></p>
+            <div class="dialogo__botones">
+                <button class="button button--secondary" type="button" popovertarget="dialogo-crear" popovertargetaction="hide">Cancelar</button>
+                <button class="button button--primary" type="submit">Crear usuario</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ver (sin contraseña) -->
+    <dialog class="dialogo" id="dialogo-ver" popover aria-labelledby="dialogo-ver-titulo">
+        <h2 class="dialogo__titulo" id="dialogo-ver-titulo">Datos del usuario</h2>
+        <dl class="dialogo__datos">
+            <dt>ID</dt>                <dd data-campo="id"></dd>
+            <dt>Nombre de usuario</dt> <dd data-campo="nombre"></dd>
+            <dt>Correo</dt>            <dd data-campo="correo"></dd>
+            <dt>Rol</dt>               <dd data-campo="rol"></dd>
+            <dt>Plan</dt>              <dd data-campo="plan"></dd>
+            <dt>Estado</dt>            <dd data-campo="estado"></dd>
+            <dt>Espacio usado</dt>     <dd data-campo="espacio"></dd>
+            <dt>Fecha de registro</dt> <dd data-campo="fecha"></dd>
+        </dl>
+        <div class="dialogo__botones">
+            <button class="button button--secondary" type="button" popovertarget="dialogo-ver" popovertargetaction="hide">Cerrar</button>
+            <button class="button button--primary" type="button" id="ver-editar">Editar</button>
+        </div>
+    </dialog>
+
+    <!-- editar -->
+    <dialog class="dialogo" id="dialogo-editar" popover aria-labelledby="dialogo-editar-titulo">
+        <h2 class="dialogo__titulo" id="dialogo-editar-titulo">Editar usuario</h2>
+        <form class="dialogo__form" id="form-editar" novalidate>
+            <div class="campo">
+                <label for="editar-nombre">Nombre de usuario</label>
+                <input type="text" id="editar-nombre" name="nombre_usuario" minlength="3" maxlength="50" autocomplete="off" required>
+            </div>
+            <div class="campo">
+                <label for="editar-correo">Correo</label>
+                <input type="email" id="editar-correo" name="correo" maxlength="120" autocomplete="off" required>
+            </div>
+            <div class="campo">
+                <label for="editar-plan">Plan</label>
+                <select id="editar-plan" name="plan_id" required></select>
+            </div>
+            <div class="campo">
+                <label for="editar-rol">Rol</label>
+                <select id="editar-rol" name="rol">
+                    <option value="usuario">Usuario</option>
+                    <option value="admin">Administrador</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="editar-estado">Estado</label>
+                <select id="editar-estado" name="activo">
+                    <option value="1">Activo</option>
+                    <option value="0">Suspendido</option>
+                </select>
+            </div>
+            <p class="mensaje" id="editar-nota" hidden>Es tu cuenta: no puedes cambiar tu propio rol ni suspenderte.</p>
+            <p class="mensaje" role="alert"></p>
+            <div class="dialogo__botones">
+                <button class="button button--secondary" type="button" popovertarget="dialogo-editar" popovertargetaction="hide">Cancelar</button>
+                <button class="button button--primary" type="submit">Guardar cambios</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- eliminar -->
+    <dialog class="dialogo dialogo--peligro" id="dialogo-eliminar" popover aria-labelledby="dialogo-eliminar-titulo" aria-describedby="dialogo-eliminar-texto">
+        <h2 class="dialogo__titulo" id="dialogo-eliminar-titulo">¿Eliminar usuario?</h2>
+        <p id="dialogo-eliminar-texto">Se borrará la cuenta <strong id="eliminar-correo"></strong> y todos sus archivos. Esta acción no se puede deshacer.</p>
+        <p class="mensaje" role="alert"></p>
+        <div class="dialogo__botones">
+            <button class="button button--secondary" type="button" popovertarget="dialogo-eliminar" popovertargetaction="hide">Cancelar</button>
+            <button class="button button--peligro" type="button" id="confirmar-eliminar">Sí, eliminar</button>
+        </div>
+    </dialog>
+
+    <!-- fila que clona el js -->
     <template id="plantilla-fila">
         <tr class="fila-usuario">
             <th scope="row" class="fila-usuario__nombre"></th>
             <td class="fila-usuario__correo"></td>
-            <td>
-                <label class="sr-only" data-para="plan"></label>
-                <select class="fila-usuario__plan" name="plan_id"></select>
-            </td>
-            <td>
-                <label class="sr-only" data-para="rol"></label>
-                <select class="fila-usuario__rol" name="rol">
-                    <option value="usuario">Usuario</option>
-                    <option value="admin">Administrador</option>
-                </select>
-            </td>
+            <td class="fila-usuario__plan"></td>
+            <td class="fila-usuario__rol"></td>
             <td class="fila-usuario__espacio"></td>
             <td class="fila-usuario__estado"></td>
             <td class="fila-usuario__acciones">
-                <!-- El JS completa el aria-label con el nombre: "Guardar cambios de Jacobo" -->
-                <button class="button button--primary accion-guardar" type="button" disabled>Guardar</button>
-                <button class="button button--secondary accion-suspender" type="button">Suspender</button>
+                <button class="button button--secondary accion-ver" type="button">Ver</button>
+                <button class="button button--primary accion-editar" type="button">Editar</button>
                 <button class="button button--peligro accion-eliminar" type="button">Eliminar</button>
             </td>
         </tr>
@@ -130,7 +218,6 @@
     </footer>
 
     <script src="../../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
-    <script type="module" src="../../js/admin-comun.js"></script>
     <script type="module" src="../../js/admin-usuarios.js"></script>
 </body>
 

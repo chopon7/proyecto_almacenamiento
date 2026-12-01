@@ -9,52 +9,46 @@
     <title>Temu Drive | Panel · Resumen</title>
 
     <meta name="description" content="Panel de administración de Temu Drive.">
-    <!-- El panel es privado: que ningún buscador lo indexe -->
+    <!-- que no salga en google -->
     <meta name="robots" content="noindex, nofollow">
 
     <link rel="stylesheet" href="../../css/base.css">
     <link rel="stylesheet" href="../../css/admin.css">
-    <!-- Primero que nada: aplica el tema guardado (sin defer, para que no parpadee) -->
+    <!-- sin defer para que no parpadee el tema -->
     <script src="../../js/tema.js"></script>
 </head>
 
 <body class="layout admin">
 
-    <!-- Header del panel -->
     <header class="header">
         <a class="header__brand" href="../../index.html">
             <img class="header__logo-img" src="../../assets/img/Icono_logo.webp" alt="" width="50" height="50">
             <span class="header__logo-text">Temu Drive · Admin</span>
         </a>
 
-        <!-- admin-comun.js escribe aquí el nombre del administrador -->
-        <p class="admin__usuario">Hola, <strong id="admin-nombre">…</strong></p>
+        <p class="admin__usuario">Admin: <strong id="admin-nombre">…</strong></p>
 
         <button class="header__theme" type="button" aria-label="Cambiar a tema claro">
             <img class="header__theme-img" src="../../assets/icons/modo_claro.png" alt="" width="26" height="26">
         </button>
+
+        <button class="button button--peligro admin__salir" type="button" id="cerrar-sesion">Cerrar sesión</button>
     </header>
 
-    <!-- Menú del panel: es el MISMO en las 3 páginas (Resumen, Usuarios, Planes) -->
+    <!-- mismo menu en las 2 paginas -->
     <nav class="admin__menu" aria-label="Panel de administración">
         <ul class="admin__lista">
             <li><a class="admin__link admin__link--actual" href="index.html" aria-current="page">Resumen</a></li>
             <li><a class="admin__link" href="usuarios.html">Usuarios</a></li>
-            <li><a class="admin__link" href="planes.html">Planes</a></li>
-        </ul>
-        <ul class="admin__lista admin__lista--abajo">
-            <li><a class="admin__link" href="../../index.html">Ver el sitio</a></li>
-            <li><button class="admin__link admin__salir" type="button" id="cerrar-sesion">Cerrar sesión</button></li>
         </ul>
     </nav>
 
-    <!-- Empieza escondido: admin-comun.js le quita "hidden" solo si el rol es admin -->
+    <!-- hidden hasta revisar que sea admin -->
     <main class="main admin__contenido" id="contenido" hidden>
         <h1>Resumen</h1>
 
         <p class="estado" id="estado" role="status" aria-live="polite"></p>
 
-        <!-- Los 3 datos grandes. "…" hasta que llegan de la API -->
         <section class="resumen" aria-labelledby="titulo-resumen">
             <h2 id="titulo-resumen" class="sr-only">Datos generales</h2>
 
@@ -74,12 +68,10 @@
             </dl>
         </section>
 
-        <!-- Accesos rápidos a las otras dos secciones -->
         <section class="accesos" aria-labelledby="titulo-accesos">
             <h2 id="titulo-accesos">Accesos rápidos</h2>
             <div class="accesos__botones">
                 <a class="button button--primary" href="usuarios.html">Gestionar usuarios</a>
-                <a class="button button--secondary" href="planes.html">Gestionar planes</a>
             </div>
         </section>
     </main>
@@ -89,8 +81,6 @@
     </footer>
 
     <script src="../../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
-    <!-- type="module" para poder usar import (pedir() de api.js, cerrarSesion() de comun-app.js) -->
-    <script type="module" src="../../js/admin-comun.js"></script>
     <script type="module" src="../../js/admin-resumen.js"></script>
 </body>
 

@@ -1,9 +1,10 @@
 // HERRAMIENTAS IMPORTADAS DE OTROS ARCHIVOS 
-import { 
-    mostrarError, 
-    limpiarErrores, 
-    limpiarError, 
-    mostrarMensaje } from "./ui.js";
+import {
+    mostrarError,
+    limpiarErrores,
+    limpiarError,
+    mostrarMensaje
+} from "./ui.js";
 
 import {
     esNombreValido,
@@ -62,7 +63,7 @@ if (form) {
         limpiarErrores(form); // Borra avisos de intentos anteriores
         mostrarMensaje(form, "");
 
-        const correo      = form.elements["correo"].value;
+        const correo = form.elements["correo"].value;
         const contrasenia = form.elements["contrasenia"].value;
         let hayError = false;
 
@@ -85,8 +86,8 @@ if (form) {
 
         // Si es un registro nuevo, revisa también el nombre, el plan y los términos
         if (esRegistro) {
-            const nombre_usuario     = form.elements["nombre_usuario"].value;
-            const plan               = form.elements["plan"].value;
+            const nombre_usuario = form.elements["nombre_usuario"].value;
+            const plan = form.elements["plan"].value;
             const terminos_aceptados = form.elements["terminos_aceptados"].checked;
 
             if (!esNombreValido(nombre_usuario)) {
@@ -103,8 +104,8 @@ if (form) {
             }
 
             // Agrega los datos extra al paquete
-            payload.nombre_usuario     = nombre_usuario;
-            payload.plan               = plan;
+            payload.nombre_usuario = nombre_usuario;
+            payload.plan = plan;
             payload.terminos_aceptados = terminos_aceptados;
         }
 
@@ -138,7 +139,11 @@ if (form) {
                 if (esRegistro) {
                     window.location.href = "iniciar-sesion.html"; // Si se registró, lo manda a iniciar sesión
                 } else {
-                    window.location.href = "../pages/main.html"; // Si inició sesión, entra a sus archivos
+                    if (data.usuario.rol === 'admin') {
+                        window.location.href = "../pages/admin/index.html";
+                    } else {
+                        window.location.href = "../pages/main.html";
+                    }
                 }
             }, 800);
 
@@ -398,7 +403,7 @@ async function abrirMenuArchivo(archivo) {
         }
         guardarJSON(CLAVE_DESTACADOS, [...destacadosIds]);
         renderizarArchivos();
-    // Agrega o quita el archivo de la papelera en el navegador
+        // Agrega o quita el archivo de la papelera en el navegador
     } else if (accion === false) {
         if (enPapelera) {
             papeleraIds.delete(archivo.id);

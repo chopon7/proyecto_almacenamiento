@@ -92,7 +92,7 @@ INSERT INTO planes (clave, nombre, precio_mensual, limite_gb, descripcion, carac
     ('master', 'Master', 15.00, 50, 'Todo el espacio y la máxima seguridad.',
      'Acceso total y compartido\nSoporte 24/7 dedicado\nCifrado avanzado', 0, 3);
 
-INSERT INTO usuarios (nombre_usuario, correo, contrasenia_hash, rol, plan_id) VALUES
+INSERT INTO usuarios (nombre_usuario, correo, password_hash, rol, plan_id) VALUES
     ('Admin',   'admin@temudrive.com',   '$2y$10$TCJu11/S3p.jWImkgE6Xk.po9Aunb.XhFl341Bf/Qd93NmaydhcvG', 'admin',   3),
     ('Jacobo',  'jacobo@temudrive.com',  '$2y$10$d61zwOgYk0quurTsgvBgv.fkL/DrkEQKhjcoc/XYgofSMUTgewfIK', 'usuario', 2),
     ('Amukiri', 'amukiri@temudrive.com', '$2y$10$d61zwOgYk0quurTsgvBgv.fkL/DrkEQKhjcoc/XYgofSMUTgewfIK', 'usuario', 3),
@@ -100,4 +100,4 @@ INSERT INTO usuarios (nombre_usuario, correo, contrasenia_hash, rol, plan_id) VA
 
 -- Una carpeta para el usuario 2. Los archivos de prueba se SUBEN con la página o con pruebas.http,
 -- para que existan de verdad en el disco.
-INSERT INTO archivos (usuario_id, nombre, tipo) VALUES (5, 'Tareas', 'carpeta');
+INSERT INTO archivos (usuario_id, nombre, tipo) VALUES (2, 'Tareas', 'carpeta');
