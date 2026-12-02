@@ -1,6 +1,5 @@
 const TEMA = "tema";
 
-
 function leerTema() {
     return localStorage.getItem(TEMA) || "oscuro";
 }

@@ -41,6 +41,8 @@ const CLAVE_TEMA = "tema";
 const CLAVE_VISTA_MODO = "vista_modo";
 const CLAVE_DESTACADOS = "archivos_destacados";
 const CLAVE_PAPELERA = "archivos_papelera";
+const CLAVE_BORRADOR_REGISTRO = "borrador_registro";
+const CLAVE_BORRADOR_LOGIN = "borrador_login";
 
 // BLOQUE 1: FORMULARIO DE REGISTRO E INICIO DE SESIÓN
 const form = document.getElementById("formulario");
@@ -56,16 +58,70 @@ function leerPaqueteSeleccionado() {
 if (form) {
     // Detecta automáticamente si estamos registrando una cuenta nueva o iniciando sesión
     const esRegistro = Boolean(form.elements["nombre_usuario"]);
+    const claveBorrador = esRegistro ? CLAVE_BORRADOR_REGISTRO : CLAVE_BORRADOR_LOGIN;
 
-    // marca el radio del paquete que eligio
-    if (esRegistro) {
-        form.elements["plan"].value = leerPaqueteSeleccionado();
+    // Guarda los campos no sensibles del formulario en localStorage
+    function guardarBorrador() {
+        const borrador = {
+            correo: form.elements["correo"]?.value ?? "",
+        };
+
+        if (esRegistro) {
+            const planSeleccionado = form.querySelector('input[name="plan"]:checked')?.value ?? "basico";
+            borrador.nombre_usuario = form.elements["nombre_usuario"]?.value ?? "";
+            borrador.plan = planSeleccionado;
+            borrador.terminos_aceptados = Boolean(form.elements["terminos_aceptados"]?.checked);
+        }
+
+        guardarJSON(claveBorrador, borrador);
     }
 
-    // Quita la alerta roja de un campo en cuanto el usuario empieza a corregir lo que escribió
+    // Restaura los datos guardados si existen
+    function restaurarBorrador() {
+        const borrador = leerJSON(claveBorrador, null);
+        const planEnUrl = new URLSearchParams(window.location.search).get("plan");
+
+        if (borrador) {
+            if (form.elements["correo"] && borrador.correo) {
+                form.elements["correo"].value = borrador.correo;
+            }
+            if (esRegistro) {
+                if (form.elements["nombre_usuario"] && borrador.nombre_usuario) {
+                    form.elements["nombre_usuario"].value = borrador.nombre_usuario;
+                }
+                if (form.elements["terminos_aceptados"]) {
+                    form.elements["terminos_aceptados"].checked = Boolean(borrador.terminos_aceptados);
+                }
+            }
+        }
+
+        // Prioridad del paquete: 1) parámetro ?plan= en la URL, 2) borrador guardado, 3) "basico"
+        if (esRegistro) {
+            const planElegido = esPlanValido(planEnUrl)
+                ? planEnUrl
+                : (borrador && esPlanValido(borrador.plan) ? borrador.plan : leerPaqueteSeleccionado());
+
+            const radioObjetivo = form.querySelector(`input[name="plan"][value="${planElegido}"]`);
+            if (radioObjetivo) {
+                radioObjetivo.checked = true;
+            }
+        }
+    }
+
+    restaurarBorrador();
+
+    // Quita la alerta roja y guarda el borrador en cuanto el usuario escribe
     form.addEventListener("input", (e) => {
         if (e.target.matches("input")) {
             limpiarError(e.target);
+            guardarBorrador();
+        }
+    });
+
+    // Guarda el borrador cuando cambia un radio button o checkbox
+    form.addEventListener("change", (e) => {
+        if (e.target.matches('input[type="radio"], input[type="checkbox"]')) {
+            guardarBorrador();
         }
     });
 
@@ -99,7 +155,7 @@ if (form) {
         // Si es un registro nuevo, revisa también el nombre, el plan y los términos
         if (esRegistro) {
             const nombre_usuario = form.elements["nombre_usuario"].value;
-            const plan = form.elements["plan"].value;
+            const plan = form.querySelector('input[name="plan"]:checked')?.value ?? "basico";
             const terminos_aceptados = form.elements["terminos_aceptados"].checked;
 
             if (!esNombreValido(nombre_usuario)) {
@@ -144,7 +200,8 @@ if (form) {
                 return;
             }
 
-            // Si todo salió bien, muestra un mensaje de éxito y redirige al usuario tras casi 1 segundo
+            // Si todo salió bien, borra el borrador guardado y redirige tras casi 1 segundo
+            localStorage.removeItem(claveBorrador);
             mostrarMensaje(form, data.mensaje, false);
 
             setTimeout(() => {
@@ -179,7 +236,6 @@ if (form) {
         }
     });
 
-
     // pide confirmacion antes de borrar lo escrito (solo existe en registro)
     const botonLimpiar = document.getElementById("limpiar-formulario");
     botonLimpiar?.addEventListener("click", async () => {
@@ -209,8 +265,10 @@ if (form) {
             if (!isConfirmed) return;
         }
 
+        localStorage.removeItem(claveBorrador);
         form.reset();
-        form.elements["plan"].value = leerPaqueteSeleccionado(); // el reset lo regresaba a basico
+        const radioDefault = form.querySelector(`input[name="plan"][value="${leerPaqueteSeleccionado()}"]`);
+        if (radioDefault) radioDefault.checked = true;
         limpiarErrores(form);
         mostrarMensaje(form, "");
         form.elements["nombre_usuario"].focus();
