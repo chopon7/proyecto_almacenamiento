@@ -131,6 +131,10 @@
 }
 
 .legal-tarjeta__link {
+    /* area de toque de 44px aunque el texto sea chico (E1) */
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--boton-tactil-min);
     align-self: flex-start;
     font-family: var(--fuente-principal);
     font-size: var(--font-size-small);

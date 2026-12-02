@@ -6,7 +6,7 @@ const estado = document.querySelector(".estado"); // Texto que indica cuántos a
 const estadoVacio = document.querySelector(".estado-vacio"); // Mensaje que sale cuando no hay resultados
 const botonTema = document.querySelector(".header__theme"); // Botón para cambiar entre modo claro y oscuro
 const inputBusqueda = document.querySelector("#buscador-archivos"); // Caja de texto para buscar
-const botonBuscar = document.querySelector(".header__barra-boton"); // Botón de la lupa para buscar
+const botonBuscar = document.querySelector(".header__barra--boton"); // Botón de la lupa para buscar
 const botonCuenta = document.querySelector(".header__cuenta-boton"); // Botón con la foto/nombre del usuario
 const menuCuenta = document.querySelector(".header__cuenta-opciones"); // Menú que se despliega al tocar la cuenta
 
@@ -45,12 +45,23 @@ const TITULOS_VISTA = {
     "papelera": "Papelera",
 };
 
+// sweetalert con los colores y botones del sitio (base.css)
+const SWAL_TEMA = {
+    customClass: {
+        popup: "swal-tema",
+        confirmButton: "button button--primary",
+        denyButton: "button button--secondary",
+        cancelButton: "button button--secondary",
+    },
+    buttonsStyling: false,
+};
+
 // MEMORIA TEMPORAL DE LA APLICACIÓN
 let todosLosArchivos = []; // Lista completa con todos los archivos traídos del servidor
 let vistaActual = "mi-unidad"; // Sección que el usuario está viendo ahora
 let tipoFiltro = "todos"; // Filtro de tipo activo (por defecto muestra todos)
 let criterioOrden = "nombre-asc"; // Orden actual (por defecto de la A a la Z)
-let textoBusqueda = ""; // Texto que el usuario escribió en el buscador
+let textoBusqueda = (new URLSearchParams(location.search).get("buscar") ?? "").toLowerCase(); // main.html?buscar=... desde configuracion
 let modoVista = leerJSON(CLAVE_VISTA_MODO, "cuadricula"); // Forma de ver los archivos (cuadrícula o lista)
 
 // FUNCIONES PARA RECORDAR PREFERENCIAS EN EL NAVEGADOR
@@ -69,21 +80,15 @@ function guardarJSON(clave, valor) {
 }
 
 // CONTROL DEL MODO CLARO / OSCURO
+// guardarTema() viene de tema.js: asi el tema es el mismo en todas las paginas
 function sincronizarAriaTema() {
     const esClaro = document.documentElement.classList.contains("claro");
-    botonTema?.setAttribute("aria-expanded", String(esClaro));
-}
-
-// Al abrir la página, revisa si el usuario había dejado activado el tema claro
-if (leerJSON(CLAVE_TEMA, "oscuro") === "claro") {
-    document.documentElement.classList.add("claro");
+    botonTema?.setAttribute("aria-label", esClaro ? "Cambiar a tema oscuro" : "Cambiar a tema claro");
 }
 sincronizarAriaTema();
 
-// Cambia entre tema claro y oscuro al hacer clic en el botón y guarda la elección
 botonTema?.addEventListener("click", () => {
-    const esClaro = document.documentElement.classList.toggle("claro");
-    guardarJSON(CLAVE_TEMA, esClaro ? "claro" : "oscuro");
+    guardarTema(document.documentElement.classList.contains("claro") ? "oscuro" : "claro");
     sincronizarAriaTema();
 });
 
@@ -163,6 +168,7 @@ function ejecutarBusqueda() {
 }
 
 // Busca en tiempo real mientras se escribe o al presionar el botón de buscar
+if (inputBusqueda && textoBusqueda) inputBusqueda.value = textoBusqueda;
 inputBusqueda?.addEventListener("input", ejecutarBusqueda);
 botonBuscar?.addEventListener("click", ejecutarBusqueda);
 
@@ -301,6 +307,7 @@ async function actualizarEstadoArchivo(archivo, cambios) {
     } catch (error) {
         console.error(error);
         Swal.fire({
+            ...SWAL_TEMA,
             icon: "error",
             title: "No se pudo actualizar",
             text: "Inténtalo de nuevo más tarde.",
@@ -315,6 +322,7 @@ async function abrirMenuArchivo(archivo) {
     const enPapelera = Boolean(Number(archivo.en_papelera));
 
     const { value: accion } = await Swal.fire({
+        ...SWAL_TEMA,
         title: archivo.nombre,
         html: `<p style="font-size:0.9rem;margin:0;">Tipo: <strong>${archivo.tipo}</strong> · Tamaño: <strong>${formatearTamano(archivo.tamano)}</strong> · Fecha: <strong>${formatearFecha(archivo.fecha)}</strong></p>`,
         showCancelButton: true,
@@ -369,6 +377,7 @@ function crearTarjeta(archivo) {
     // Al tocar cualquier otra parte de la tarjeta, muestra una ventana con los detalles del archivo
     tarjeta.addEventListener("click", () => {
         Swal.fire({
+            ...SWAL_TEMA,
             icon: "info",
             title: archivo.nombre,
             text: `Propietario: ${archivo.propietario ?? "Tú"} | Tipo: ${archivo.tipo} | Tamaño: ${formatearTamano(archivo.tamano)} | Fecha: ${formatearFecha(archivo.fecha)}`,
@@ -444,6 +453,7 @@ async function cargarArchivos() {
         estado.textContent = "No pudimos cargar tus archivos. Revisa tu conexión e inténtalo de nuevo.";
 
         const r = await Swal.fire({
+            ...SWAL_TEMA,
             icon: "error",
             title: "Error al cargar",
             text: "No se pudieron obtener tus archivos.",
@@ -469,6 +479,7 @@ async function abrirModalNuevo() {
 
     // Muestra la ventana con el formulario
     const { value: formValues } = await Swal.fire({
+        ...SWAL_TEMA,
         title: "Nuevo elemento",
         width: "520px",
         html: `
@@ -625,6 +636,7 @@ async function abrirModalNuevo() {
         renderizarArchivos();
 
         Swal.fire({
+            ...SWAL_TEMA,
             icon: "success",
             title: "Guardado",
             text: `"${data.nombre}" se agregó correctamente.`,
@@ -634,6 +646,7 @@ async function abrirModalNuevo() {
     } catch (error) {
         console.error(error);
         Swal.fire({
+            ...SWAL_TEMA,
             icon: "error",
             title: "Error al crear",
             text: error.message || "No se pudo guardar en la base de datos.",

@@ -110,12 +110,12 @@ export async function iniciarPanel() {
     let usuario;
     try {
         const datos = await pedir(API_AUTH);
-        usuario = datos.usuario;
-    } catch (error) {
-        if (error.status === 401) {
+        if (!datos.autenticado) {
             window.location.replace(PAGINA_LOGIN);
             return null;
         }
+        usuario = datos.usuario;
+    } catch (error) {
         if (contenido) contenido.hidden = false;
         mostrarEstado(error.message, true);
         return null;

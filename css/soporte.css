@@ -120,6 +120,10 @@
 }
 
 .category-card__link {
+    /* area de toque de 44px aunque el texto sea chico (E1) */
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--boton-tactil-min);
     color: var(--color-acento);
     text-decoration: none;
     font-family: var(--fuente-principal);
@@ -273,4 +277,20 @@
     .support-section {
         padding: var(--margen-small);
     }
+}
+
+/* buscador: lo que no coincide se esconde (hidden le gana al display de las tarjetas) */
+.category-card[hidden],
+.faq-item[hidden] {
+    display: none;
+}
+
+.support-search__resultado {
+    margin-top: var(--margen-small);
+    text-align: center;
+}
+
+/* la pregunta abierta desde "Ver guías" se marca un momento */
+.faq-item--destacada {
+    border-color: var(--color-acento);
 }

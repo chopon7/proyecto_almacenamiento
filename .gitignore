@@ -2,3 +2,7 @@ node_modules/
 .DS_Store
 .vscode/
 api/config.php
+
+# solicitudes de soporte (tienen correos de usuarios)
+api/data/tickets/*
+!api/data/tickets/.htaccess

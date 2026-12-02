@@ -50,3 +50,18 @@ export function mostrarMensaje(form, texto, esError = false) {
     }
 }
 
+
+// boton en "cargando" mientras espera al servidor: no se puede pulsar dos veces,
+// gira el circulo de .button--cargando y cambia el texto ("Guardando…")
+export function ponerCargando(boton, cargando, texto = "Cargando…") {
+    if (!boton) return;
+    if (cargando) {
+        boton.dataset.textoOriginal = boton.textContent;
+        boton.textContent = texto;
+    } else if (boton.dataset.textoOriginal) {
+        boton.textContent = boton.dataset.textoOriginal;
+    }
+    boton.disabled = cargando;
+    boton.classList.toggle("button--cargando", cargando);
+    boton.setAttribute("aria-busy", String(cargando));
+}

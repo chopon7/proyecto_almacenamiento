@@ -341,6 +341,12 @@ h3 {
     width: 100%;
 }
 
+/* "Regresar" a la cuenta cuando hay sesion abierta (lo agrega index.js) */
+.header__link--cuenta {
+    color: var(--color-acento);
+    font-weight: 600;
+}
+
 .header__burger {
     display: none;
 }
@@ -459,6 +465,15 @@ h3 {
     pointer-events: none;
 }
 
+/* cargando no es "deshabilitado": conserva el color de su boton */
+.button--cargando:disabled {
+    opacity: 1;
+}
+
+.button--secondary.button--cargando:disabled {
+    background-color: var(--color-superficie-elevada);
+}
+
 .button--cargando::after {
     content: "";
     display: inline-block;
@@ -489,6 +504,12 @@ h3 {
     background-color: transparent;
     color: var(--color-texto-atenuado);
     border-color: var(--color-borde);
+}
+
+.button--peligro.button--cargando:disabled {
+    background-color: var(--color-error);
+    color: var(--color-texto-invertido);
+    border-color: var(--color-error);
 }
 
 /* sweetalert con los colores del sitio (customClass: { popup: "swal-tema" }) */

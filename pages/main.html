@@ -25,6 +25,7 @@
 
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/main.css">
+    <script src="../js/tema.js"></script>
 </head>
 
 <body id="body" class="layout">
@@ -54,7 +55,7 @@
 
         <!-- Botones de configuracion, cambio de tema y cuenta-->
         <div class="header__botones">
-            <button class="header__theme" type="button" aria-expanded="false" aria-label="Cambiar tema">
+            <button class="header__theme" type="button" aria-label="Cambiar a tema claro">
                 <img class="header__theme-img" src="../assets/icons/modo_claro.png" width="26" height="26"
                     alt="cambiar tema">
             </button>
@@ -68,17 +69,17 @@
                 <div class="header__cuenta-opciones">
                     <ul class="header__cuenta-lista">
                         <li class="header__cuenta-item">
-                            <a class="header__cuenta-link" href="#"><img class="header__cuenta-icono"
+                            <a class="header__cuenta-link" href="configuracion.html" data-cuenta="perfil"><img class="header__cuenta-icono"
                                     src="../assets/icons/icon_utils/Icono_usuario.ico" width="26" height="26"
                                     alt="usuario">Mi Perfil</a>
                         </li>
                         <li class="header__cuenta-item">
-                            <a class="header__cuenta-link" href="#"><img class="header__cuenta-icono"
+                            <a class="header__cuenta-link" href="configuracion.html" data-cuenta="config"><img class="header__cuenta-icono"
                                     src="../assets/icons/icon_utils/Icono_ajustes.ico" width="26" height="26"
                                     alt="configuracion">Configuración</a>
                         </li>
                         <li class="header__cuenta-item">
-                            <a class="header__cuenta-link" href="../index.html"><img class="header__cuenta-icono"
+                            <a class="header__cuenta-link" href="../index.html" data-cuenta="salir"><img class="header__cuenta-icono"
                                     src="../assets/icons/icon_utils/Icono_cerrar_sesion.ico" width="26" height="26"
                                     alt="cerrar sesion">Cerrar sesión</a>
                         </li>
@@ -239,9 +240,13 @@
         <p class="footer__texto">Temu Drive · Almacenamiento en la nube</p>
     </footer>
 
-    <script src="../js/archivos.js"></script>
-    <script src="../js/main.js"></script>
     <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <script src="../js/archivos.js"></script>
+    <!-- sesion, nombre, almacenamiento y cerrar sesion -->
+    <script type="module">
+        import { iniciarApp } from "../js/comun-app.js";
+        iniciarApp();
+    </script>
 </body>
 
 </html>

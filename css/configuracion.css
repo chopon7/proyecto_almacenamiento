@@ -31,6 +31,10 @@
 }
 
 .configuracion__volver {
+    /* area de toque de 44px aunque el texto sea chico (E1) */
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--boton-tactil-min);
     color: var(--color-acento);
     font-size: var(--font-size-small);
     text-underline-offset: 0.2em;
@@ -340,4 +344,13 @@
         width: 100%;
         padding-left: calc(26px + var(--margen-small));
     }
+}
+
+/* esta pagina no tiene menu lateral: sin la columna vacia de 240px */
+.layout--sin-menu {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "header"
+        "main"
+        "footer";
 }

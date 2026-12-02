@@ -72,12 +72,13 @@
                 Consulta guías sobre almacenamiento, permisos, papelera y sincronización.
             </p>
 
-            <form action="#" method="get" class="support-search">
+            <form action="#" method="get" class="support-search" id="form-buscar" role="search">
                 <label for="buscador" class="support-search__label">Buscar artículo de ayuda:</label>
                 <input type="search" id="buscador" name="q" class="support-search__input"
                     placeholder="Ej. recuperar archivo borrado...">
                 <button type="submit" class="button button--primary">Buscar</button>
             </form>
+            <p class="mensaje support-search__resultado" id="resultado-busqueda" role="status" aria-live="polite"></p>
         </section>
 
         <section class="support-section categories">
@@ -89,7 +90,7 @@
                     <p class="category-card__desc">Gestiona tu cuota de espacio, libera memoria y revisa tu
                         suscripción.
                     </p>
-                    <a href="#" class="category-card__link">Ver guías</a>
+                    <a href="#faq-almacenamiento" class="category-card__link">Ver guías</a>
                 </article>
 
                 <article class="category-card">
@@ -97,20 +98,20 @@
                     <p class="category-card__desc">Configura quién puede ver, comentar o editar tus carpetas y
                         enlaces.
                     </p>
-                    <a href="#" class="category-card__link">Ver guías</a>
+                    <a href="#faq-permisos" class="category-card__link">Ver guías</a>
                 </article>
 
                 <article class="category-card">
                     <h3 class="category-card__title">Papelera y Recuperación</h3>
                     <p class="category-card__desc">Restaura archivos eliminados o versiones anteriores de tus
                         documentos.</p>
-                    <a href="#" class="category-card__link">Ver guías</a>
+                    <a href="#faq-papelera" class="category-card__link">Ver guías</a>
                 </article>
 
                 <article class="category-card">
                     <h3 class="category-card__title">Sincronización y Apps</h3>
                     <p class="category-card__desc">Ayuda con la app de escritorio, móvil y el modo sin conexión.</p>
-                    <a href="#" class="category-card__link">Ver guías</a>
+                    <a href="#faq-sincronizacion" class="category-card__link">Ver guías</a>
                 </article>
             </div>
         </section>
@@ -154,7 +155,7 @@
         <section class="support-section">
             <h2>Contactar a soporte técnico</h2>
 
-            <form action="#" method="post" class="ticket-form">
+            <form action="#" method="post" class="ticket-form" id="form-ticket" novalidate>
                 <div class="ticket-form__group">
                     <label for="categoria" class="ticket-form__label">Categoría del problema <span class="ticket-form__obligatorio">(obligatorio)</span></label>
                     <select id="categoria" name="categoria" class="ticket-form__control" required>
@@ -174,21 +175,22 @@
 
                 <div class="ticket-form__group">
                     <label for="asunto" class="ticket-form__label">Asunto <span class="ticket-form__obligatorio">(obligatorio)</span></label>
-                    <input type="text" id="asunto" name="asunto" class="ticket-form__control" required>
+                    <input type="text" id="asunto" name="asunto" class="ticket-form__control" required minlength="3" maxlength="120">
                 </div>
 
                 <div class="ticket-form__group">
                     <label for="descripcion" class="ticket-form__label">Descripción detallada del problema <span class="ticket-form__obligatorio">(obligatorio)</span></label>
                     <textarea id="descripcion" name="descripcion" class="ticket-form__control ticket-form__textarea"
-                        required></textarea>
+                        required minlength="10" maxlength="2000" aria-describedby="ayuda-descripcion"></textarea>
+                    <span class="campo__ayuda" id="ayuda-descripcion">Cuéntanos qué pasó y qué esperabas que pasara (mínimo 10 caracteres).</span>
                 </div>
 
                 <div class="ticket-form__group">
                     <label for="captura" class="ticket-form__label">Adjuntar captura de pantalla (opcional)</label>
-                    <input type="file" id="captura" name="captura" class="ticket-form__control ticket-form__archivo" accept="image/*">
+                    <input type="file" id="captura" name="captura" class="ticket-form__control ticket-form__archivo" accept="image/png, image/jpeg, image/webp, image/gif" aria-describedby="ayuda-captura">
+                    <span class="campo__ayuda" id="ayuda-captura">PNG, JPG, WebP o GIF de hasta 2 MB.</span>
                 </div>
 
-                <!-- El JS de soporte (6.4) escribe aquí el éxito o el error -->
                 <p class="mensaje" role="status" aria-live="polite"></p>
 
                 <button type="submit" class="button button--primary ticket-form__enviar">Enviar solicitud</button>
@@ -220,6 +222,7 @@
         <p class="footer__copyright">© 2026 Temu Drive. Todos los derechos reservados.</p>
     </footer>
     <script src="../js/index.js"></script>
+    <script type="module" src="../js/soporte.js"></script>
 </body>
 
 </html>
