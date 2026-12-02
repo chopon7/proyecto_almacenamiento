@@ -45,10 +45,22 @@ const CLAVE_PAPELERA = "archivos_papelera";
 // BLOQUE 1: FORMULARIO DE REGISTRO E INICIO DE SESIÓN
 const form = document.getElementById("formulario");
 
+// lee el paquete que se eligio en ofertas-y-paquetes.html (formulario.html?plan=pro)
+// si no viene ninguno, o viene uno que no existe, regresa "basico"
+function leerPaqueteSeleccionado() {
+    const plan = new URLSearchParams(window.location.search).get("plan");
+    return esPlanValido(plan) ? plan : "basico";
+}
+
 // Este bloque solo se activa si estamos en una página que tiene el formulario de acceso
 if (form) {
     // Detecta automáticamente si estamos registrando una cuenta nueva o iniciando sesión
     const esRegistro = Boolean(form.elements["nombre_usuario"]);
+
+    // marca el radio del paquete que eligio
+    if (esRegistro) {
+        form.elements["plan"].value = leerPaqueteSeleccionado();
+    }
 
     // Quita la alerta roja de un campo en cuanto el usuario empieza a corregir lo que escribió
     form.addEventListener("input", (e) => {
@@ -151,6 +163,57 @@ if (form) {
             console.error(error);
             mostrarMensaje(form, "No se pudo conectar con el servidor.", true);
         }
+    });
+
+    // mostrar u ocultar la contraseña (checkbox del login)
+    const verContrasenia = document.getElementById("mostrar_contrasenia");
+    const campoContrasenia = form.elements["contrasenia"];
+    verContrasenia?.addEventListener("change", () => {
+        campoContrasenia.type = verContrasenia.checked ? "text" : "password";
+    });
+    // al enviar se vuelve a ocultar, para que el navegador la guarde como contraseña
+    form.addEventListener("submit", () => {
+        if (verContrasenia) {
+            verContrasenia.checked = false;
+            campoContrasenia.type = "password";
+        }
+    });
+
+
+    // pide confirmacion antes de borrar lo escrito (solo existe en registro)
+    const botonLimpiar = document.getElementById("limpiar-formulario");
+    botonLimpiar?.addEventListener("click", async () => {
+        const hayAlgo = [...form.elements].some((c) =>
+            (c.type === "text" || c.type === "email" || c.type === "password") && c.value !== "" ||
+            c.type === "checkbox" && c.checked
+        );
+
+        // si no hay nada escrito no tiene caso preguntar
+        if (hayAlgo) {
+            const { isConfirmed } = await Swal.fire({
+                title: "¿Limpiar el formulario?",
+                text: "Se borrará todo lo que escribiste.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, limpiar",
+                cancelButtonText: "Cancelar",
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup: "swal-tema",
+                    confirmButton: "button button--peligro",
+                    cancelButton: "button button--secondary",
+                },
+                buttonsStyling: false,
+            });
+            if (!isConfirmed) return;
+        }
+
+        form.reset();
+        form.elements["plan"].value = leerPaqueteSeleccionado(); // el reset lo regresaba a basico
+        limpiarErrores(form);
+        mostrarMensaje(form, "");
+        form.elements["nombre_usuario"].focus();
     });
 }
 

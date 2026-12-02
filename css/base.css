@@ -491,6 +491,40 @@ h3 {
     border-color: var(--color-borde);
 }
 
+/* sweetalert con los colores del sitio (customClass: { popup: "swal-tema" }) */
+.swal-tema.swal2-popup {
+    background-color: var(--color-superficie);
+    color: var(--color-texto-secundario);
+    border: 0.1rem solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-grande);
+}
+
+.swal-tema .swal2-title {
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-principal);
+    font-weight: 400;
+}
+
+.swal-tema .swal2-html-container {
+    color: var(--color-texto-secundario);
+}
+
+.swal-tema .swal2-actions {
+    gap: 0.75rem;
+}
+
+.swal-tema .swal2-validation-message {
+    background-color: var(--color-superficie-elevada);
+    color: var(--color-error);
+}
+
+/* formulario dentro del sweetalert */
+.swal-form {
+    display: grid;
+    gap: var(--margen-small);
+    text-align: left;
+}
+
 /* 8b. Campos y mensajes de formulario (compartidos: registro, login,
    configuración, panel y soporte). Antes vivían en formulario-usuario.css. */
 .campo {

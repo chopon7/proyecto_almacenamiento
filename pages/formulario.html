@@ -66,8 +66,7 @@
                 <div class="formulario__grupo">
                     <label class="formulario-label" for="correo">Correo electrónico</label>
                     <input class="formulario-input" name="correo" id="correo" type="email"
-                        placeholder="ejemplo@correo.com" autocomplete="email" required
-                        aria-describedby="error-correo">
+                        placeholder="ejemplo@correo.com" autocomplete="email" required aria-describedby="error-correo">
                     <span class="error-campo" id="error-correo" data-error-para="correo"></span>
                 </div>
 
@@ -77,7 +76,10 @@
                     <input class="formulario-input" name="contrasenia" id="contrasenia" type="password"
                         autocomplete="new-password" required minlength="8"
                         aria-describedby="ayuda-contrasenia error-contrasenia">
-                    <!-- Ayuda visible: el placeholder desaparece al escribir, esto no -->
+                    <label class="checkbox-item" for="mostrar_contrasenia">
+                        <input name="mostrar_contrasenia" id="mostrar_contrasenia" type="checkbox">
+                        <span>Mostrar contraseña</span>
+                    </label>
                     <p class="campo__ayuda" id="ayuda-contrasenia">Mínimo 8 caracteres.</p>
                     <span class="error-campo" id="error-contrasenia" data-error-para="contrasenia"></span>
                 </div>
@@ -110,15 +112,14 @@
                         <span>Acepto los <a href="terminos.html">términos y condiciones</a> y el
                             <a href="privacidad.html">aviso de privacidad</a></span>
                     </label>
-                    <span class="error-campo" id="error-terminos_aceptados"
-                        data-error-para="terminos_aceptados"></span>
+                    <span class="error-campo" id="error-terminos_aceptados" data-error-para="terminos_aceptados"></span>
                 </div>
 
                 <p class="mensaje" id="estado-usuarios" role="status" aria-live="polite"></p>
 
                 <div class="formulario__acciones">
                     <button class="button button--primary" type="submit">Crear cuenta</button>
-                    <button class="button button--secondary" type="reset">Limpiar</button>
+                    <button class="button button--secondary" type="button" id="limpiar-formulario">Limpiar</button>
                 </div>
 
                 <a class="formulario__link" href="iniciar-sesion.html">¿Ya tienes cuenta? Inicia sesión</a>
@@ -147,6 +148,7 @@
         </section>
         <p class="footer__copyright">© 2026 Temu Drive. Todos los derechos reservados.</p>
     </footer>
+    <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script type="module" src="../js/main.js" defer></script>
 </body>
 

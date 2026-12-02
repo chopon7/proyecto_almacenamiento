@@ -61,8 +61,7 @@
                 <div class="formulario__grupo">
                     <label class="formulario-label" for="correo">Correo electrónico</label>
                     <input class="formulario-input" name="correo" id="correo" type="email"
-                        placeholder="ejemplo@correo.com" autocomplete="email" required
-                        aria-describedby="error-correo">
+                        placeholder="ejemplo@correo.com" autocomplete="email" required aria-describedby="error-correo">
                     <span class="error-campo" id="error-correo" data-error-para="correo"></span>
                 </div>
 
@@ -71,6 +70,10 @@
                     <!-- current-password: el navegador ofrece la contraseña guardada -->
                     <input class="formulario-input" name="contrasenia" id="contrasenia" type="password"
                         autocomplete="current-password" required aria-describedby="error-contrasenia">
+                    <label class="checkbox-item" for="mostrar_contrasenia">
+                        <input name="mostrar_contrasenia" id="mostrar_contrasenia" type="checkbox">
+                        <span>Mostrar contraseña</span>
+                    </label>
                     <span class="error-campo" id="error-contrasenia" data-error-para="contrasenia"></span>
                 </div>
 

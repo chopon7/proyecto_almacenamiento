@@ -84,7 +84,12 @@ async function cerrarSesion() {
         confirmButtonText: "Cerrar sesión",
         cancelButtonText: "Cancelar",
         reverseButtons: true,
-        confirmButtonColor: getComputedStyle(document.documentElement).getPropertyValue("--color-error").trim(),
+        customClass: {
+            popup: "swal-tema",
+            confirmButton: "button button--peligro",
+            cancelButton: "button button--secondary",
+        },
+        buttonsStyling: false,
     });
     if (!isConfirmed) return;
 

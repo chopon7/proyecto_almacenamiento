@@ -43,3 +43,22 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
     if (!header.contains(e.target)) setMenu(false);
 });
+
+
+const botonPaqueteSeleccionado = document.querySelectorAll(".boton-paquetes-seleccionado");
+botonPaqueteSeleccionado?.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const plan = btn.closest(".carta")?.querySelector(".titulo-carta")?.textContent?.trim();
+        if (plan === "Básico") {
+            const plam_nombre = "basico";
+            window.location.href = "formulario.html?plan=" + encodeURIComponent(plam_nombre);
+        } else if (plan === "Pro") {
+            const plam_nombre = "pro";
+            window.location.href = "formulario.html?plan=" + encodeURIComponent(plam_nombre);
+        } else if (plan === "Master") {
+            const plam_nombre = "master";
+            window.location.href = "formulario.html?plan=" + encodeURIComponent(plam_nombre);
+        }
+    }
+    );
+});
