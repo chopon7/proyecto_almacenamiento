@@ -1,103 +1,97 @@
 <?php
-// API de usuarios para el panel de administración (pages/admin/).
-// Solo la puede usar un administrador: requiereAdmin() corta con 401/403.
-//
-//   GET    usuarios.php              → lista de usuarios (sin contraseña)
-//   GET    usuarios.php?id=2         → un usuario
-//   GET    usuarios.php?resumen=1    → { usuarios, espacio, planes } para admin/index.html
-//   GET    usuarios.php?planes=1     → planes activos (para los <select>)
-//   POST   usuarios.php              → crear usuario      (JSON: nombre_usuario, correo, contrasenia, plan_id, rol)
-//   PATCH  usuarios.php?id=2         → editar usuario     (JSON: nombre_usuario, correo, plan_id, rol, activo)
-//   DELETE usuarios.php?id=2         → eliminar usuario y sus archivos
-//
-// Respuestas: el dato en JSON si sale bien; { "error": "..." } con su código HTTP si no.
+
 
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
 
-requiereAdmin();
+// ver planes es publico (ofertas, plan.html); crear, editar y borrar solo el admin
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    requiereAdmin();
+}
 
-// El id del admin que está usando el panel: no se puede quitar el rol,
-// suspender ni borrar a sí mismo (si no, el sitio se podría quedar sin admin).
-$miId = (int) $_SESSION['usuario_id'];
+// datos del plan y cuantos usuarios lo tienen
+const SQL_PLANES = 'SELECT p.id, p.nombre, p.limite_gb, p.precio_mensual, p.clave, 
+p.descripcion, p.caracteristicas, p.destacado, p.activo, p.orden, (SELECT COUNT(*) FROM usuarios u WHERE u.plan_id = p.id) AS usuarios from planes p';
 
-// Todos los datos de un usuario MENOS password_hash, con su plan y el espacio que usa
-const SQL_USUARIOS = '
-    SELECT u.id, u.nombre_usuario, u.correo, u.rol, u.activo, u.fecha_registro,
-           u.plan_id, p.nombre AS plan_nombre, p.limite_gb, p.precio_mensual,
-           (SELECT COALESCE(SUM(a.tamano), 0) FROM archivos a WHERE a.usuario_id = u.id) AS espacio_usado
-    FROM usuarios u
-    JOIN planes p ON p.id = u.plan_id';
-
-// Busca un usuario por id; responde 404 si no existe
-function buscarUsuario(PDO $pdo, int $id): array
+// Busca un plan por id; responde 404 si no existe
+function buscarPlan(PDO $pdo, int $id): array
 {
-    $stmt = $pdo->prepare(SQL_USUARIOS . ' WHERE u.id = :id');
+    $stmt = $pdo->prepare(SQL_PLANES . ' WHERE p.id = :id');
     $stmt->execute(['id' => $id]);
-    $usuario = $stmt->fetch();
-    if (!$usuario) {
-        responder(['error' => 'Usuario no encontrado'], 404);
+    $plan = $stmt->fetch();
+    if (!$plan) {
+        responder(['error' => 'Plan no encontrado'], 404);
     }
-    return $usuario;
+    return $plan;
 }
 
 // Revisa los datos que llegan. Con $parcial = true (PATCH) solo valida los campos que vienen.
 // Devuelve solo los campos válidos, listos para el SQL.
-function validarUsuario(PDO $pdo, array $d, bool $parcial, ?int $idActual = null): array
+function validarPlan(PDO $pdo, array $d, bool $parcial, ?int $idActual = null): array
 {
     $datos = [];
 
-    if (!$parcial || array_key_exists('nombre_usuario', $d)) {
-        $nombre = trim((string) ($d['nombre_usuario'] ?? ''));
-        if (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 50) {
-            responder(['error' => 'El nombre debe tener entre 3 y 50 caracteres.', 'campo' => 'nombre_usuario'], 422);
+    // Validar el campo de nombre
+    if (!$parcial || array_key_exists('nombre', $d)) {
+        $nombre = trim((string) ($d['nombre'] ?? ''));
+        if (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 15) {
+            responder(['error' => 'El nombre debe tener entre 3 y 15 caracteres.', 'campo' => 'nombre'], 422);
         }
-        $datos['nombre_usuario'] = $nombre;
+        $datos['nombre'] = $nombre;
     }
 
-    if (!$parcial || array_key_exists('correo', $d)) {
-        $correo = trim((string) ($d['correo'] ?? ''));
-        if (!filter_var($correo, FILTER_VALIDATE_EMAIL) || mb_strlen($correo) > 120) {
-            responder(['error' => 'Ingresa un correo válido.', 'campo' => 'correo'], 422);
+    // Validar el campo de clave
+    if (!$parcial || array_key_exists('clave', $d)) {
+        $clave = trim((string) ($d['clave'] ?? ''));
+        if (mb_strlen($clave) < 3 || mb_strlen($clave) > 10 || !preg_match('/^[a-z]{3,20}$/', $clave)) {
+            responder(['error' => 'La clave debe tener de 3 a 10 letras minúsculas, sin espacios, números ni acentos (ej. "pro").', 'campo' => 'clave'], 422);
         }
-        // El correo no se puede repetir (sin contar al mismo usuario que se edita)
-        $stmt = $pdo->prepare('SELECT id FROM usuarios WHERE correo = :correo AND id <> :id LIMIT 1');
-        $stmt->execute(['correo' => $correo, 'id' => $idActual ?? 0]);
-        if ($stmt->fetch()) {
-            responder(['error' => 'Este correo ya está registrado.', 'campo' => 'correo'], 409);
-        }
-        $datos['correo'] = $correo;
+        $datos['clave'] = $clave;
     }
 
-    if (!$parcial) {
-        $contrasenia = (string) ($d['contrasenia'] ?? '');
-        if (strlen($contrasenia) < 8) {
-            responder(['error' => 'La contraseña debe tener al menos 8 caracteres.', 'campo' => 'contrasenia'], 422);
+    // Validar el campo de precio_mensual
+    if (!$parcial || array_key_exists('precio_mensual', $d)) {
+        $precio = (float) ($d['precio_mensual'] ?? 0);
+        if ($precio <= 0) {
+            responder(['error' => 'El precio debe ser un número positivo.', 'campo' => 'precio_mensual'], 422);
         }
-        $datos['password_hash'] = password_hash($contrasenia, PASSWORD_DEFAULT);
+        $datos['precio_mensual'] = $precio;
     }
 
-    if (!$parcial || array_key_exists('plan_id', $d)) {
-        $planId = (int) ($d['plan_id'] ?? 0);
-        $stmt = $pdo->prepare('SELECT id FROM planes WHERE id = :id AND activo = 1');
-        $stmt->execute(['id' => $planId]);
-        if (!$stmt->fetch()) {
-            responder(['error' => 'El plan seleccionado no es válido.', 'campo' => 'plan_id'], 422);
+    // Validar el campo de limite_gb
+    if (!$parcial || array_key_exists('limite_gb', $d)) {
+        $limite = (int) ($d['limite_gb'] ?? 0);
+        if ($limite <= 0) {
+            responder(['error' => 'El límite de espacio debe ser un número positivo.', 'campo' => 'limite_gb'], 422);
         }
-        $datos['plan_id'] = $planId;
+        $datos['limite_gb'] = $limite;
     }
 
-    if (!$parcial || array_key_exists('rol', $d)) {
-        $rol = (string) ($d['rol'] ?? 'usuario');
-        if (!in_array($rol, ['usuario', 'admin'], true)) {
-            responder(['error' => 'El rol no es válido.', 'campo' => 'rol'], 422);
+    // Validar el campo de descripcion
+    if (!$parcial || array_key_exists('descripcion', $d)) {
+        $descripcion = trim((string) ($d['descripcion'] ?? ''));
+        if (mb_strlen($descripcion) < 10 || mb_strlen($descripcion) > 255) {
+            responder(['error' => 'La descripción debe tener entre 10 y 255 caracteres.', 'campo' => 'descripcion'], 422);
         }
-        $datos['rol'] = $rol;
+        $datos['descripcion'] = $descripcion;
+    }
+
+    if(!$parcial || array_key_exists('caracteristicas', $d)) {
+        $caracteristicas = trim((string) ($d['caracteristicas'] ?? ''));
+        if (mb_strlen($caracteristicas) < 10 || mb_strlen($caracteristicas) > 255) {
+            responder(['error' => 'Las características deben tener entre 10 y 255 caracteres.', 'campo' => 'caracteristicas'], 422);
+        }
+        $datos['caracteristicas'] = $caracteristicas;
+    }
+
+    if (!$parcial || array_key_exists('destacado', $d)) {
+        $datos['destacado'] = (boolval($d['destacado'] ?? false)) ? 1 : 0;
     }
 
     if ($parcial && array_key_exists('activo', $d)) {
-        $datos['activo'] = (int) $d['activo'] === 1 ? 1 : 0;
+        $datos['activo'] = (boolval($d['activo'] ?? false)) ? 1 : 0;
     }
+
 
     return $datos;
 }
@@ -109,56 +103,39 @@ try {
 
     switch ($metodo) {
         case 'GET':
-            // Los 3 números del Resumen
-            if (isset($_GET['resumen'])) {
-                responder([
-                    'usuarios' => (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(),
-                    'espacio'  => (int) $pdo->query('SELECT COALESCE(SUM(tamano), 0) FROM archivos')->fetchColumn(),
-                    'planes'   => (int) $pdo->query('SELECT COUNT(*) FROM planes WHERE activo = 1')->fetchColumn(),
-                ]);
-            }
-
-            // Planes para los <select> del panel
-            if (isset($_GET['planes'])) {
-                $planes = $pdo->query(
-                    'SELECT id, clave, nombre, limite_gb, precio_mensual FROM planes WHERE activo = 1 ORDER BY orden'
-                )->fetchAll();
-                responder($planes);
-            }
-
             if ($id !== null) {
-                responder(buscarUsuario($pdo, $id));
+                responder(buscarPlan($pdo, $id));
             }
 
-            responder($pdo->query(SQL_USUARIOS . ' ORDER BY u.id')->fetchAll());
+            // el publico solo ve los visibles, el admin ve todos
+            if (session_status() === PHP_SESSION_NONE) {
+                session_start();
+            }
+            $esAdmin = ($_SESSION['rol'] ?? '') === 'admin';
+            responder($pdo->query(SQL_PLANES . ($esAdmin ? '' : ' WHERE p.activo = 1') . ' ORDER BY p.orden')->fetchAll());
             break;
 
         case 'POST':
-            $datos = validarUsuario($pdo, leerJson(), false);
+            $datos = validarPlan($pdo, leerJson(), false);
 
             $stmt = $pdo->prepare(
-                'INSERT INTO usuarios (nombre_usuario, correo, password_hash, rol, plan_id)
-                 VALUES (:nombre_usuario, :correo, :password_hash, :rol, :plan_id)'
+                'INSERT INTO planes (clave, nombre, descripcion, caracteristicas, destacado, limite_gb, precio_mensual)
+                 VALUES (:clave, :nombre, :descripcion, :caracteristicas, :destacado, :limite_gb, :precio_mensual)'
             );
             $stmt->execute($datos);
 
-            responder(buscarUsuario($pdo, (int) $pdo->lastInsertId()), 201);
+            responder(buscarPlan($pdo, (int) $pdo->lastInsertId()), 201);
             break;
 
         case 'PATCH':
             if ($id === null) {
-                responder(['error' => 'Falta el id del usuario.'], 400);
+                responder(['error' => 'Falta el id del plan.'], 400);
             }
-            buscarUsuario($pdo, $id); // 404 si no existe
+            buscarPlan($pdo, $id); // 404 si no existe
 
-            $datos = validarUsuario($pdo, leerJson(), true, $id);
+            $datos = validarPlan($pdo, leerJson(), true, $id);
             if (empty($datos)) {
                 responder(['error' => 'No hay campos para actualizar.'], 400);
-            }
-
-            // Protección: el admin no se quita el rol ni se suspende a sí mismo
-            if ($id === $miId && (($datos['rol'] ?? 'admin') !== 'admin' || ($datos['activo'] ?? 1) !== 1)) {
-                responder(['error' => 'No puedes quitarte el rol de administrador ni suspender tu propia cuenta.'], 403);
             }
 
             // Solo se arman los "campo = :campo" de los datos que pasaron la validación (nombres fijos, no del usuario)
@@ -167,33 +144,28 @@ try {
                 $sets[] = "$campo = :$campo";
             }
             $datos['id'] = $id;
-            $stmt = $pdo->prepare('UPDATE usuarios SET ' . implode(', ', $sets) . ' WHERE id = :id');
+            $stmt = $pdo->prepare('UPDATE planes SET ' . implode(', ', $sets) . ' WHERE id = :id');
             $stmt->execute($datos);
 
-            // Si el admin cambió su propio nombre, el header lo debe mostrar
-            if ($id === $miId && isset($datos['nombre_usuario'])) {
-                $_SESSION['nombre_usuario'] = $datos['nombre_usuario'];
-            }
-
-            responder(buscarUsuario($pdo, $id));
+            responder(buscarPlan($pdo, $id));
             break;
 
         case 'DELETE':
             if ($id === null) {
-                responder(['error' => 'Falta el id del usuario.'], 400);
+                responder(['error' => 'Falta el id del plan.'], 400);
             }
-            if ($id === $miId) {
-                responder(['error' => 'No puedes eliminar tu propia cuenta.'], 403);
+            buscarPlan($pdo, $id); // 404 si no existe
+
+            // Elimina el  plan: las dos cosas o ninguna
+            $stmt = $pdo->prepare('SELECT COUNT(*) FROM usuarios WHERE plan_id = :id');
+            $stmt->execute(['id' => $id]);
+            $enUso = (int) $stmt->fetchColumn();
+            if ($enUso > 0) {
+                responder(['error' => 'Ocultalo en vez de borrarlo'], 409);
             }
-            buscarUsuario($pdo, $id); // 404 si no existe
+            $pdo->prepare('DELETE FROM planes WHERE id = :id')->execute(['id' => $id]);
 
-            // Primero sus archivos y luego el usuario: las dos cosas o ninguna
-            $pdo->beginTransaction();
-            $pdo->prepare('DELETE FROM archivos WHERE usuario_id = :id')->execute(['id' => $id]);
-            $pdo->prepare('DELETE FROM usuarios WHERE id = :id')->execute(['id' => $id]);
-            $pdo->commit();
-
-            responder(['mensaje' => 'Usuario eliminado correctamente.']);
+            responder(['mensaje' => 'Plan eliminado correctamente.'], 200);
             break;
 
         default:

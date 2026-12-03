@@ -48,8 +48,9 @@
 
         <form class="filtros-usuarios" id="filtros" role="search" aria-label="Filtrar planes">
             <div class="campo">
-                <label for="buscar-plan">Buscar por nombre</label>
-                <input type="search" id="buscar-plan" name="buscar" autocomplete="off" placeholder="Ej. Plan Básico">
+                <label for="buscar-plan">Buscar por estado</label>
+                <input type="search" id="buscar-plan" name="buscar" autocomplete="off"
+                    placeholder="Ej. activo, oculto, destacado">
             </div>
 
             <div class="campo">
@@ -74,10 +75,13 @@
                 <caption id="titulo-tabla">Planes registrados en Temu Drive</caption>
                 <thead>
                     <tr>
-                        <th scope="col">Titulo</th>
+                        <th scope="col">Clave</th>
+                        <th scope="col">Nombre</th>
                         <th scope="col">Espacio</th>
-                        <th scope="col">Precio</th>
-                        <th scope="col">Extras</th>
+                        <th scope="col">Precio mensual</th>
+                        <th scope="col">Usuarios</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="cuerpo-tabla"></tbody>
@@ -94,63 +98,72 @@
         <h2 class="dialogo__titulo" id="dialogo-crear-titulo">Crear plan</h2>
         <form class="dialogo__form" id="form-crear" novalidate>
             <div class="campo">
-                <label for="crear-nombre">Nombre del plan</label>
-                <input type="text" id="crear-nombre" name="nombre_usuario" minlength="3" maxlength="50"
-                    autocomplete="off" required>
+                <label for="crear-clave">Clave</label>
+                <input type="text" id="crear-clave" name="clave" minlength="3" maxlength="10" autocomplete="off"
+                    required>
             </div>
             <div class="campo">
-                <label for="crear-espacio">Espacio</label>
-                <input type="number" id="crear-espacio" name="espacio" min="0" step="0.1" required>
+                <label for="crear-nombre">Nombre del Plan</label>
+                <input type="text" id="crear-nombre" name="nombre" minlength="3" maxlength="15" autocomplete="off"
+                    required>
             </div>
             <div class="campo">
-                <label for="crear-precio">Precio</label>
-                <input type="number" id="crear-precio" name="precio" min="0" step="0.01" required>
+                <label for="crear-precio">Precio Mensual</label>
+                <input type="number" id="crear-precio" name="precio_mensual" min="0" step="0.01" autocomplete="off"
+                    required>
             </div>
             <div class="campo">
-                <label for="crear-contrasenia">Contraseña (mínimo 8 caracteres)</label>
-                <input type="password" id="crear-contrasenia" name="contrasenia" minlength="8"
-                    autocomplete="new-password" required>
+                <label for="crear-limite">Límite de Espacio (GB)</label>
+                <input type="number" id="crear-limite" name="limite_gb" min="1" step="1" autocomplete="off" required>
+            </div>
+
+            <div class="campo">
+                <label for="crear-descripcion">Descripción</label>
+                <textarea id="crear-descripcion" name="descripcion" minlength="10" maxlength="255" autocomplete="off"
+                    required></textarea>
             </div>
             <div class="campo">
-                <label for="crear-plan">Plan</label>
-                <select id="crear-plan" name="plan_id" required></select>
+                <label for="crear-caracteristicas">Características</label>
+                <textarea id="crear-caracteristicas" name="caracteristicas" minlength="10" maxlength="255"
+                    autocomplete="off" required></textarea>
             </div>
             <div class="campo">
-                <label for="crear-rol">Rol</label>
-                <select id="crear-rol" name="rol">
-                    <option value="usuario" selected>Usuario</option>
-                    <option value="admin">Administrador</option>
-                </select>
+                <label class="checkbox-item" for="crear-destacado">
+                    <input name="destacado" id="crear-destacado" type="checkbox">
+                    <span>Destacado</span>
+                </label>
             </div>
             <p class="mensaje" role="alert"></p>
             <div class="dialogo__botones">
                 <button class="button button--secondary" type="button" popovertarget="dialogo-crear"
                     popovertargetaction="hide">Cancelar</button>
-                <button class="button button--primary" type="submit">Crear usuario</button>
+                <button class="button button--primary" type="submit">Crear Plan</button>
             </div>
         </form>
     </dialog>
 
-    <!-- ver (sin contraseña) -->
+    <!-- ver detalles del plan -->
     <dialog class="dialogo" id="dialogo-ver" popover aria-labelledby="dialogo-ver-titulo">
-        <h2 class="dialogo__titulo" id="dialogo-ver-titulo">Datos del usuario</h2>
+        <h2 class="dialogo__titulo" id="dialogo-ver-titulo">Datos del Plan</h2>
         <dl class="dialogo__datos">
             <dt>ID</dt>
             <dd data-campo="id"></dd>
-            <dt>Nombre de usuario</dt>
+            <dt>Nombre</dt>
             <dd data-campo="nombre"></dd>
-            <dt>Correo</dt>
-            <dd data-campo="correo"></dd>
-            <dt>Rol</dt>
-            <dd data-campo="rol"></dd>
-            <dt>Plan</dt>
-            <dd data-campo="plan"></dd>
-            <dt>Estado</dt>
-            <dd data-campo="estado"></dd>
-            <dt>Espacio usado</dt>
-            <dd data-campo="espacio"></dd>
-            <dt>Fecha de registro</dt>
-            <dd data-campo="fecha"></dd>
+            <dt>Clave</dt>
+            <dd data-campo="clave"></dd>
+            <dt>Precio Mensual</dt>
+            <dd data-campo="precio_mensual"></dd>
+            <dt>Límite de Espacio</dt>
+            <dd data-campo="limite_gb"></dd>
+            <dt>Descripción</dt>
+            <dd data-campo="descripcion"></dd>
+            <dt>Características</dt>
+            <dd data-campo="caracteristicas"></dd>
+            <dt>Destacado</dt>
+            <dd data-campo="destacado"></dd>
+            <dt>Activo</dt>
+            <dd data-campo="activo"></dd>
         </dl>
         <div class="dialogo__botones">
             <button class="button button--secondary" type="button" popovertarget="dialogo-ver"
@@ -161,36 +174,51 @@
 
     <!-- editar -->
     <dialog class="dialogo" id="dialogo-editar" popover aria-labelledby="dialogo-editar-titulo">
-        <h2 class="dialogo__titulo" id="dialogo-editar-titulo">Editar usuario</h2>
+        <h2 class="dialogo__titulo" id="dialogo-editar-titulo">Editar plan</h2>
         <form class="dialogo__form" id="form-editar" novalidate>
             <div class="campo">
-                <label for="editar-nombre">Nombre de usuario</label>
-                <input type="text" id="editar-nombre" name="nombre_usuario" minlength="3" maxlength="50"
-                    autocomplete="off" required>
+                <label for="editar-clave">Clave</label>
+                <input type="text" id="editar-clave" name="clave" minlength="3" maxlength="10" autocomplete="off"
+                    required>
             </div>
             <div class="campo">
-                <label for="editar-correo">Correo</label>
-                <input type="email" id="editar-correo" name="correo" maxlength="120" autocomplete="off" required>
+                <label for="editar-nombre">Nombre del Plan</label>
+                <input type="text" id="editar-nombre" name="nombre" minlength="3" maxlength="15" autocomplete="off"
+                    required>
             </div>
             <div class="campo">
-                <label for="editar-plan">Plan</label>
-                <select id="editar-plan" name="plan_id" required></select>
+                <label for="editar-precio">Precio Mensual</label>
+                <input type="number" id="editar-precio" name="precio_mensual" min="0" step="0.01" autocomplete="off"
+                    required>
             </div>
             <div class="campo">
-                <label for="editar-rol">Rol</label>
-                <select id="editar-rol" name="rol">
-                    <option value="usuario">Usuario</option>
-                    <option value="admin">Administrador</option>
+                <label for="editar-limite">Límite de Espacio (GB)</label>
+                <input type="number" id="editar-limite" name="limite_gb" min="1" step="1" autocomplete="off" required>
+            </div>
+
+            <div class="campo">
+                <label for="editar-descripcion">Descripción</label>
+                <textarea id="editar-descripcion" name="descripcion" minlength="10" maxlength="255" autocomplete="off"
+                    required></textarea>
+            </div>
+            <div class="campo">
+                <label for="editar-caracteristicas">Características</label>
+                <textarea id="editar-caracteristicas" name="caracteristicas" minlength="10" maxlength="255"
+                    autocomplete="off" required></textarea>
+            </div>
+            <div class="campo">
+                <label class="checkbox-item" for="editar-destacado">
+                    <input name="destacado" id="editar-destacado" type="checkbox">
+                    <span>Destacado</span>
+                </label>
+            </div>
+            <div class="campo">
+                <label for="editar-activo">Activo</label>
+                <select id="editar-activo" name="activo">
+                    <option value="1">Visible</option>
+                    <option value="0">Oculto</option>
                 </select>
             </div>
-            <div class="campo">
-                <label for="editar-estado">Estado</label>
-                <select id="editar-estado" name="activo">
-                    <option value="1">Activo</option>
-                    <option value="0">Suspendido</option>
-                </select>
-            </div>
-            <p class="mensaje" id="editar-nota" hidden>Es tu cuenta: no puedes cambiar tu propio rol ni suspenderte.</p>
             <p class="mensaje" role="alert"></p>
             <div class="dialogo__botones">
                 <button class="button button--secondary" type="button" popovertarget="dialogo-editar"
@@ -203,8 +231,8 @@
     <!-- eliminar -->
     <dialog class="dialogo dialogo--peligro" id="dialogo-eliminar" popover aria-labelledby="dialogo-eliminar-titulo"
         aria-describedby="dialogo-eliminar-texto">
-        <h2 class="dialogo__titulo" id="dialogo-eliminar-titulo">¿Eliminar usuario?</h2>
-        <p id="dialogo-eliminar-texto">Se borrará la cuenta <strong id="eliminar-correo"></strong> y todos sus archivos.
+        <h2 class="dialogo__titulo" id="dialogo-eliminar-titulo">¿Eliminar plan?</h2>
+        <p id="dialogo-eliminar-texto">Se borrará el plan <strong id="eliminar-clave"></strong> y todos sus datos.
             Esta acción no se puede deshacer.</p>
         <p class="mensaje" role="alert"></p>
         <div class="dialogo__botones">
@@ -216,14 +244,14 @@
 
     <!-- fila que clona el js -->
     <template id="plantilla-fila">
-        <tr class="fila-usuario">
-            <th scope="row" class="fila-usuario__nombre"></th>
-            <td class="fila-usuario__correo"></td>
-            <td class="fila-usuario__plan"></td>
-            <td class="fila-usuario__rol"></td>
-            <td class="fila-usuario__espacio"></td>
-            <td class="fila-usuario__estado"></td>
-            <td class="fila-usuario__acciones">
+        <tr class="fila-plan">
+            <th scope="row" class="fila-plan__clave"></th>
+            <td class="fila-plan__nombre"></td>
+            <td class="fila-plan__limite-gb"></td>
+            <td class="fila-plan__precio-mensual"></td>
+            <td class="fila-plan__usuarios"></td>
+            <td class="fila-plan__estado"></td>
+            <td class="fila-plan__acciones">
                 <button class="button button--secondary accion-ver" type="button">Ver</button>
                 <button class="button button--primary accion-editar" type="button">Editar</button>
                 <button class="button button--peligro accion-eliminar" type="button">Eliminar</button>
@@ -236,7 +264,7 @@
     </footer>
 
     <script src="../../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
-    <script type="module" src="../../js/admin-usuarios.js"></script>
+    <script type="module" src="../../js/admin-planes.js"></script>
 </body>
 
 </html>

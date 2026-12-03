@@ -232,33 +232,47 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* punto de color del estado */
-.fila-usuario__estado::before {
+/* punto de color del estado (usuarios y planes) */
+.fila-usuario__estado::before,
+.fila-plan__estado::before {
     content: "● ";
 }
 
-.fila-usuario__estado[data-estado="activo"]::before {
+.fila-usuario__estado[data-estado="activo"]::before,
+.fila-plan__estado[data-estado="visible"]::before {
     color: var(--color-exito);
 }
 
-.fila-usuario__estado[data-estado="suspendido"] {
+.fila-usuario__estado[data-estado="suspendido"],
+.fila-plan__estado[data-estado="oculto"] {
     color: var(--color-aviso);
 }
 
-.fila-usuario--suspendido {
+.fila-usuario--suspendido,
+.fila-plan--oculto {
     opacity: 0.7;
 }
 
+.fila-plan__limite-gb,
+.fila-plan__precio-mensual,
+.fila-plan__usuarios {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
 /* sin flex para que la celda tome el fondo de la fila */
-.fila-usuario__acciones {
+.fila-usuario__acciones,
+.fila-plan__acciones {
     white-space: nowrap;
 }
 
-.fila-usuario__acciones .button + .button {
+.fila-usuario__acciones .button + .button,
+.fila-plan__acciones .button + .button {
     margin-left: 0.4rem;
 }
 
-.fila-usuario__acciones .button {
+.fila-usuario__acciones .button,
+.fila-plan__acciones .button {
     padding: 0.4rem 0.75rem;
     font-size: var(--font-size-small);
 }

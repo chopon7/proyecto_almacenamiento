@@ -1,4 +1,4 @@
-// CRUD de usuarios del panel (admin/usuarios.html)
+// CRUD de planes del panel (admin/planes.html)
 
 import {
     iniciarPanel,
@@ -7,7 +7,7 @@ import {
     formatearTamano,
     formatearFecha,
     ponerNombreAdmin,
-    API_USUARIOS,
+    API_PLANES,
 } from "./admin-comun.js";
 
 const cuerpoTabla = document.querySelector("#cuerpo-tabla");
@@ -16,6 +16,7 @@ const tablaVacia = document.querySelector("#tabla-vacia");
 
 const formFiltros = document.querySelector("#filtros");
 const inputBuscar = document.querySelector("#buscar-plan");
+const selectFiltroPlan = document.querySelector("#filtro-plan");
 
 const dialogoCrear = document.querySelector("#dialogo-crear");
 const formCrear = document.querySelector("#form-crear");
@@ -25,17 +26,13 @@ const botonVerEditar = document.querySelector("#ver-editar");
 
 const dialogoEditar = document.querySelector("#dialogo-editar");
 const formEditar = document.querySelector("#form-editar");
-const notaEditar = document.querySelector("#editar-nota");
 
 const dialogoEliminar = document.querySelector("#dialogo-eliminar");
-const correoEliminar = document.querySelector("#eliminar-correo");
+const claveEliminar = document.querySelector("#eliminar-clave");
 const botonConfirmarEliminar = document.querySelector("#confirmar-eliminar");
 
-const ROLES = { usuario: "Usuario", admin: "Administrador" };
 
-let usuarios = [];
 let planes = [];
-let miId = null;
 let idSeleccionado = null; // el usuario abierto en ver/editar/eliminar
 let temporizadorBusqueda;
 
@@ -82,10 +79,8 @@ function marcarCampo(form, campo) {
 async function cargarDatos() {
     mostrarEstado("Cargando planes…");
     try {
-        [planes, usuarios] = await Promise.all([pedir(`${API_PLANES}`), pedir(API_USUARIOS)]);
+        [planes] = await Promise.all([pedir(`${API_PLANES}`)]);
         llenarPlanes(selectFiltroPlan, true);
-        llenarPlanes(formCrear.elements.plan_id);
-        llenarPlanes(formEditar.elements.plan_id);
         renderizar();
     } catch (error) {
         mostrarEstado(`No se pudieron cargar los planes. ${error.message}`, true);
@@ -110,25 +105,24 @@ function crearFila(p) {
     const activo = estaActivo(p);
 
     fila.dataset.id = p.id;
-    fila.classList.toggle("fila-plan--suspendido", !activo);
+    fila.classList.toggle("fila-plan--oculto", !activo);
+    fila.querySelector(".fila-plan__clave").textContent = p.clave;
     fila.querySelector(".fila-plan__nombre").textContent = p.nombre;
-    fila.querySelector(".fila-plan__descripcion").textContent = p.descripcion;
-    fila.querySelector(".fila-plan__limite").textContent = `${p.limite_gb} GB`;
-    fila.querySelector(".fila-plan__precio").textContent = `$${p.precio.toFixed(2)}`;
+    fila.querySelector(".fila-plan__limite-gb").textContent = `${p.limite_gb} GB`;
+    fila.querySelector(".fila-plan__precio-mensual").textContent = `$${Number(p.precio_mensual).toFixed(2)}`;
+    fila.querySelector(".fila-plan__usuarios").textContent = p.usuarios;
 
+    // texto y no solo color
     const celdaEstado = fila.querySelector(".fila-plan__estado");
-    celdaEstado.dataset.estado = activo ? "activo" : "suspendido";
-    celdaEstado.textContent = activo ? "Activo" : "Suspendido";
+    celdaEstado.dataset.estado = activo ? "visible" : "oculto";
+    celdaEstado.textContent = activo ? "Visible" : "Oculto";
 
     fila.querySelector(".accion-ver").setAttribute("aria-label", `Ver datos de ${p.nombre}`);
     fila.querySelector(".accion-editar").setAttribute("aria-label", `Editar ${p.nombre}`);
 
     const botonEliminar = fila.querySelector(".accion-eliminar");
     botonEliminar.setAttribute("aria-label", `Eliminar ${p.nombre}`);
-    if (Number(p.id) === miId) {
-        botonEliminar.disabled = true;
-        botonEliminar.title = "No puedes eliminar tu propia cuenta";
-    }
+
     return fila;
 }
 
@@ -154,28 +148,30 @@ formFiltros.addEventListener("submit", (e) => e.preventDefault());
 cuerpoTabla.addEventListener("click", (e) => {
     const boton = e.target.closest("button");
     if (!boton) return;
-    const usuario = buscarPorId(boton.closest("tr").dataset.id);
-    if (!usuario) return;
+    const plan = buscarPorId(boton.closest("tr").dataset.id);
+    if (!plan) return;
 
-    if (boton.classList.contains("accion-ver")) abrirVer(usuario);
-    else if (boton.classList.contains("accion-editar")) abrirEditar(usuario);
-    else if (boton.classList.contains("accion-eliminar")) abrirEliminar(usuario);
+    if (boton.classList.contains("accion-ver")) abrirVer(plan);
+    else if (boton.classList.contains("accion-editar")) abrirEditar(plan);
+    else if (boton.classList.contains("accion-eliminar")) abrirEliminar(plan);
 });
 
 // ver
-function abrirVer(u) {
-    idSeleccionado = u.id;
+function abrirVer(p) {
+    idSeleccionado = p.id;
     const datos = {
-        id: u.id,
-        nombre: u.nombre_usuario,
-        correo: u.correo,
-        rol: ROLES[u.rol] ?? u.rol,
-        plan: `${u.plan_nombre} · ${u.limite_gb} GB · $${Number(u.precio_mensual).toFixed(2)} al mes`,
-        estado: estaActivo(u) ? "Activo" : "Suspendido",
-        espacio: `${formatearTamano(u.espacio_usado)} de ${u.limite_gb} GB`,
-        fecha: formatearFecha(u.fecha_registro),
+        id: p.id,
+        nombre: p.nombre,
+        clave: p.clave,
+        descripcion: p.descripcion,
+        caracteristicas: p.caracteristicas,
+        destacado: p.destacado ? "Sí" : "No",
+        limite_gb: `${p.limite_gb} GB`,
+        precio_mensual: `$${Number(p.precio_mensual).toFixed(2)} al mes`,
+        usuarios: p.usuarios,
+        activo: estaActivo(p) ? "Visible en el sitio" : "Oculto",
     };
-    dialogoVer.querySelector(".dialogo__titulo").textContent = `Datos de ${u.nombre_usuario}`;
+    dialogoVer.querySelector(".dialogo__titulo").textContent = `Datos del plan ${p.nombre}`;
     dialogoVer.querySelectorAll("[data-campo]").forEach((dd) => {
         dd.textContent = datos[dd.dataset.campo];
     });
@@ -201,17 +197,19 @@ formCrear.addEventListener("submit", async (e) => {
     if (!formCrear.reportValidity()) return;
 
     const datos = Object.fromEntries(new FormData(formCrear));
-    datos.nombre_usuario = datos.nombre_usuario.trim();
-    datos.correo = datos.correo.trim();
+    datos.nombre = datos.nombre.trim();
+    datos.descripcion = datos.descripcion.trim();
+    datos.caracteristicas = datos.caracteristicas.trim();
+    datos.destacado = formCrear.elements.destacado.checked ? 1 : 0;
 
     const boton = formCrear.querySelector('[type="submit"]');
     ocupado(boton, true);
     try {
-        const nuevo = await pedir(API_USUARIOS, { method: "POST", body: datos });
-        usuarios.push(nuevo);
+        const nuevo = await pedir(API_PLANES, { method: "POST", body: datos });
+        planes.push(nuevo);
         renderizar();
         dialogoCrear.hidePopover();
-        avisoExito(`Se creó la cuenta de ${nuevo.nombre_usuario}`);
+        avisoExito(`Se creó el plan ${nuevo.nombre}`);
     } catch (error) {
         mensajeDialogo(dialogoCrear, error.message);
         marcarCampo(formCrear, error.campo);
@@ -221,22 +219,22 @@ formCrear.addEventListener("submit", async (e) => {
 });
 
 // editar
-function abrirEditar(u) {
-    idSeleccionado = u.id;
-    const esMiCuenta = Number(u.id) === miId;
+function abrirEditar(p) {
+    idSeleccionado = p.id;
     const campos = formEditar.elements;
 
-    dialogoEditar.querySelector(".dialogo__titulo").textContent = `Editar a ${u.nombre_usuario}`;
-    campos.nombre_usuario.value = u.nombre_usuario;
-    campos.correo.value = u.correo;
-    campos.plan_id.value = u.plan_id;
-    campos.rol.value = u.rol;
-    campos.activo.value = estaActivo(u) ? "1" : "0";
+    dialogoEditar.querySelector(".dialogo__titulo").textContent = `Editar ${p.nombre}`;
+    campos.clave.value = p.clave;
+    campos.clave.readOnly = true;
+    campos.nombre.value = p.nombre;
+    campos.descripcion.value = p.descripcion;
+    campos.caracteristicas.value = p.caracteristicas;
+    campos.limite_gb.value = p.limite_gb;
+    campos.precio_mensual.value = p.precio_mensual;
+    campos.destacado.checked = p.destacado === "1";
+    Number(p.destacado) === 1
+    campos.activo.value = estaActivo(p) ? "1" : "0";
 
-    // el admin no se puede quitar el rol ni suspender a si mismo
-    campos.rol.disabled = esMiCuenta;
-    campos.activo.disabled = esMiCuenta;
-    notaEditar.hidden = !esMiCuenta;
 
     marcarCampo(formEditar, null);
     mensajeDialogo(dialogoEditar, "");
@@ -249,19 +247,20 @@ formEditar.addEventListener("submit", async (e) => {
 
     // los select deshabilitados no entran en FormData
     const datos = Object.fromEntries(new FormData(formEditar));
-    datos.nombre_usuario = datos.nombre_usuario.trim();
-    datos.correo = datos.correo.trim();
+    datos.nombre = datos.nombre.trim();
+    datos.descripcion = datos.descripcion.trim();
+    datos.caracteristicas = datos.caracteristicas.trim();
+    datos.destacado = formEditar.elements.destacado.checked ? 1 : 0;
     if ("activo" in datos) datos.activo = Number(datos.activo);
 
     const boton = formEditar.querySelector('[type="submit"]');
     ocupado(boton, true);
     try {
-        const actualizado = await pedir(`${API_USUARIOS}?id=${idSeleccionado}`, { method: "PATCH", body: datos });
-        usuarios = usuarios.map((u) => (Number(u.id) === Number(actualizado.id) ? actualizado : u));
-        if (Number(actualizado.id) === miId) ponerNombreAdmin(actualizado.nombre_usuario);
+        const actualizado = await pedir(`${API_PLANES}?id=${idSeleccionado}`, { method: "PATCH", body: datos });
+        planes = planes.map((p) => (Number(p.id) === Number(actualizado.id) ? actualizado : p));
         renderizar();
         dialogoEditar.hidePopover();
-        avisoExito(`Se guardaron los cambios de ${actualizado.nombre_usuario}`);
+        avisoExito(`Se guardaron los cambios del plan ${actualizado.nombre}`);
     } catch (error) {
         mensajeDialogo(dialogoEditar, error.message);
         marcarCampo(formEditar, error.campo);
@@ -271,25 +270,25 @@ formEditar.addEventListener("submit", async (e) => {
 });
 
 // eliminar
-function abrirEliminar(u) {
-    idSeleccionado = u.id;
-    dialogoEliminar.querySelector(".dialogo__titulo").textContent = `¿Eliminar a ${u.nombre_usuario}?`;
-    correoEliminar.textContent = u.correo;
+function abrirEliminar(p) {
+    idSeleccionado = p.id;
+    dialogoEliminar.querySelector(".dialogo__titulo").textContent = `Eliminar ${p.nombre}`;
+    claveEliminar.value = p.nombre;
     mensajeDialogo(dialogoEliminar, "");
     dialogoEliminar.showPopover();
 }
 
 botonConfirmarEliminar.addEventListener("click", async () => {
-    const usuario = buscarPorId(idSeleccionado);
-    if (!usuario) return;
+    const plan = buscarPorId(idSeleccionado);
+    if (!plan) return;
 
     ocupado(botonConfirmarEliminar, true);
     try {
-        await pedir(`${API_USUARIOS}?id=${usuario.id}`, { method: "DELETE" });
-        usuarios = usuarios.filter((u) => u !== usuario);
+        await pedir(`${API_PLANES}?id=${plan.id}`, { method: "DELETE" });
+        planes = planes.filter((p) => p !== plan);
         renderizar();
         dialogoEliminar.hidePopover();
-        avisoExito(`Se eliminó la cuenta de ${usuario.nombre_usuario}`);
+        avisoExito(`Se eliminó el plan ${plan.nombre}`);
     } catch (error) {
         mensajeDialogo(dialogoEliminar, error.message);
     } finally {
@@ -299,6 +298,5 @@ botonConfirmarEliminar.addEventListener("click", async () => {
 
 const admin = await iniciarPanel();
 if (admin) {
-    miId = Number(admin.id);
     cargarDatos();
 }

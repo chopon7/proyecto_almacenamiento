@@ -2,6 +2,7 @@
 
 export const API_AUTH = "../../api/auth.php";
 export const API_USUARIOS = "../../api/usuarios.php";
+export const API_PLANES = "../../api/planes.php";
 const PAGINA_LOGIN = "../iniciar-sesion.html";
 const PAGINA_APP = "../main.html";
 
