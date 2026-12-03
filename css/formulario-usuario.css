@@ -97,6 +97,18 @@
     font-size: var(--font-size-normal);
 }
 
+.formulario__pago {
+    padding: 1rem;
+    background-color: var(--color-fondo);
+    border: 1px solid var(--color-borde-suave);
+    border-radius: var(--boton-radio-normal);
+    gap: 0.75rem;
+}
+
+select.formulario-input {
+    cursor: pointer;
+}
+
 .radio-group {
     display: flex;
     flex-wrap: wrap;

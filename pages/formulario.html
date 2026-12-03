@@ -105,6 +105,34 @@
                     <span class="error-campo" data-error-para="plan"></span>
                 </fieldset>
 
+                <fieldset class="formulario__radios formulario__pago">
+                    <legend class="formulario__leyenda">Datos de pago inicial</legend>
+
+                    <div class="formulario__grupo">
+                        <label class="formulario-label" for="metodo_pago">Método de pago</label>
+                        <select class="formulario-input" name="metodo_pago" id="metodo_pago"
+                            aria-describedby="error-metodo_pago">
+                            <option value="tarjeta" selected>Tarjeta de crédito / débito</option>
+                            <option value="transferencia">Transferencia bancaria (CLABE / RFC)</option>
+                            <option value="paypal">PayPal (Correo asociado)</option>
+                        </select>
+                        <span class="error-campo" id="error-metodo_pago" data-error-para="metodo_pago"></span>
+                    </div>
+
+                    <div class="formulario__grupo">
+                        <label class="formulario-label" for="dato_fiscal" id="label-dato_fiscal">
+                            Número de tarjeta
+                        </label>
+                        <input class="formulario-input" name="dato_fiscal" id="dato_fiscal" type="text"
+                            maxlength="100" placeholder="4532-8910-4421-8891" autocomplete="off" required
+                            aria-describedby="ayuda-dato_fiscal error-dato_fiscal">
+                        <p class="campo__ayuda" id="ayuda-dato_fiscal">
+                            Este dato se almacena cifrado (AES-128) en la base de datos.
+                        </p>
+                        <span class="error-campo" id="error-dato_fiscal" data-error-para="dato_fiscal"></span>
+                    </div>
+                </fieldset>
+
                 <div class="formulario__grupo">
                     <label class="checkbox-item" for="terminos_aceptados">
                         <input name="terminos_aceptados" id="terminos_aceptados" type="checkbox" required
