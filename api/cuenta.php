@@ -11,9 +11,15 @@ function datosCuenta(PDO $pdo, int $id): array
 {
     $stmt = $pdo->prepare(
         'SELECT u.id, u.nombre_usuario, u.correo, u.rol, u.fecha_registro,
-                p.clave AS plan, p.nombre AS plan_nombre, p.limite_gb,
-                (SELECT COALESCE(SUM(a.tamano), 0) FROM archivos a WHERE a.usuario_id = u.id) AS espacio_usado
-         FROM usuarios u JOIN planes p ON p.id = u.plan_id
+                p.clave AS plan,
+                v.plan_nombre, v.limite_gb, v.total_elementos,
+                v.bytes_usados AS espacio_usado,
+                ROUND(v.mb_usados, 2) AS mb_usados,
+                ROUND(v.gb_usados, 4) AS gb_usados,
+                ROUND(v.porcentaje_uso, 2) AS porcentaje_uso
+         FROM usuarios u
+         JOIN planes p ON p.id = u.plan_id
+         JOIN vw_resumen_almacenamiento v ON v.usuario_id = u.id
          WHERE u.id = :id'
     );
     $stmt->execute(['id' => $id]);
@@ -85,8 +91,8 @@ try {
 
             if (isset($d['nueva'])) {
                 // misma regla que el registro
-                if (strlen((string) $d['nueva']) < 8) {
-                    responder(['error' => 'La nueva contraseña debe tener al menos 8 caracteres.', 'campo' => 'nueva'], 422);
+                if (strlen((string) $d['nueva']) < 8 || strlen((string) $d['nueva']) > 72) {
+                    responder(['error' => 'La nueva contraseña debe tener entre 8 y 72 caracteres.', 'campo' => 'nueva'], 422);
                 }
                 $cambios['password_hash'] = password_hash((string) $d['nueva'], PASSWORD_DEFAULT);
             }

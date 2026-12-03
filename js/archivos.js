@@ -63,6 +63,7 @@ let tipoFiltro = "todos"; // Filtro de tipo activo (por defecto muestra todos)
 let criterioOrden = "nombre-asc"; // Orden actual (por defecto de la A a la Z)
 let textoBusqueda = (new URLSearchParams(location.search).get("buscar") ?? "").toLowerCase(); // main.html?buscar=... desde configuracion
 let modoVista = leerJSON(CLAVE_VISTA_MODO, "cuadricula"); // Forma de ver los archivos (cuadrícula o lista)
+let carpetaActualId = null; // null = raíz ("Mi unidad"), número = ID de la carpeta abiertas
 
 // FUNCIONES PARA RECORDAR PREFERENCIAS EN EL NAVEGADOR
 function leerJSON(clave, valorPorDefecto) {
@@ -130,14 +131,68 @@ function formatearTamano(bytes) {
 // Cambia el texto de la ruta superior según la sección en la que estemos
 function actualizarBreadcrumb() {
     if (!listaBreadcrumb) return;
-    const etiqueta = TITULOS_VISTA[vistaActual] ?? "Mi unidad";
-    listaBreadcrumb.innerHTML = `
-        <li class="breadcrumb__item">
-            <button class="breadcrumb__enlace breadcrumb__enlace--actual" type="button" data-ruta="/">
-                ${etiqueta}
-            </button>
-        </li>
-    `;
+
+    // Si estamos fuera de "Mi unidad" o en la raíz, muestra solo el título de la vista
+    if (vistaActual !== "mi-unidad" || carpetaActualId === null) {
+        const etiqueta = TITULOS_VISTA[vistaActual] ?? "Mi unidad";
+        listaBreadcrumb.innerHTML = `
+            <li class="breadcrumb__item">
+                <button class="breadcrumb__enlace breadcrumb__enlace--actual" type="button" data-carpeta="">
+                    ${etiqueta}
+                </button>
+            </li>
+        `;
+        return;
+    }
+
+    // Construye la ruta: Mi unidad / Carpeta padre / Subcarpeta actual
+    const ruta = obtenerRutaCarpetas(carpetaActualId);
+    const items = [
+        `<li class="breadcrumb__item">
+            <button class="breadcrumb__enlace" type="button" data-carpeta="">Mi unidad</button>
+        </li>`
+    ];
+
+    ruta.forEach((carpeta, indice) => {
+        const esUltima = indice === ruta.length - 1;
+        items.push(`
+            <li class="breadcrumb__item">
+                <span class="breadcrumb__separador" aria-hidden="true">/</span>
+                <button class="breadcrumb__enlace ${esUltima ? "breadcrumb__enlace--actual" : ""}"
+                        type="button" data-carpeta="${carpeta.id}">
+                    ${carpeta.nombre}
+                </button>
+            </li>
+        `);
+    });
+
+    listaBreadcrumb.innerHTML = items.join("");
+
+    // Permite navegar hacia atrás haciendo clic en "Mi unidad" o en cualquier carpeta padre
+    listaBreadcrumb.querySelectorAll(".breadcrumb__enlace:not(.breadcrumb__enlace--actual)").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            carpetaActualId = btn.dataset.carpeta === "" ? null : Number(btn.dataset.carpeta);
+            renderizarArchivos();
+        });
+    });
+}
+
+function obtenerRutaCarpetas(idCarpeta) {
+    const ruta = [];
+    let actualId = idCarpeta;
+    const visitados = new Set();
+
+    while (actualId !== null && !visitados.has(actualId)) {
+        visitados.add(actualId);
+        const carpeta = todosLosArchivos.find(
+            (a) => a.tipo === "carpeta" && Number(a.id) === Number(actualId)
+        );
+        if (!carpeta) break;
+        ruta.unshift(carpeta);
+        actualId = carpeta.carpeta_id !== null ? Number(carpeta.carpeta_id) : null;
+    }
+
+    return ruta;
 }
 
 // Acomoda los archivos en forma de cuadrícula o de lista y resalta el botón activo
@@ -185,6 +240,7 @@ botonesVistaSidebar.forEach((btn) => {
 
         // Cambia a la sección elegida, actualiza títulos y muestra los archivos correspondientes
         vistaActual = vista;
+        carpetaActualId = null;
         botonesVistaSidebar.forEach((b) => b.classList.toggle("sidebar__enlace--activo", b === btn));
         if (tituloPrincipal) {
             tituloPrincipal.textContent = TITULOS_VISTA[vistaActual] ?? "Mi unidad";
@@ -236,13 +292,26 @@ function filtrarYOrdenarArchivos() {
         const esDestacado = Boolean(Number(archivo.destacado));
         const esCompartido = Boolean(Number(archivo.compartido));
 
+
         // Si estamos en papelera, solo muestra lo borrado; si no, oculta lo borrado
         if (vistaActual === "papelera" && !enPapelera) return false;
         if (vistaActual !== "papelera" && enPapelera) return false;
 
         // Filtra según la sección del menú lateral (Destacados o Compartidos)
         if (vistaActual === "destacados" && !esDestacado) return false;
-        if (vistaActual === "compartidos" && !esCompartido) return false;
+        if (vistaActual === "compartidos") {
+            if (!esCompartido && !archivo._recibido) return false;
+        } else if (archivo._recibido) {
+            return false; // Los archivos que te compartieron solo salen en "Compartidos conmigo"
+        }
+
+        // En "Mi unidad", muestra solo el contenido de la carpeta actual (salvo si se usa el buscador)
+        if (vistaActual === "mi-unidad" && !textoBusqueda) {
+            const padreArchivo = archivo.carpeta_id !== null && archivo.carpeta_id !== undefined
+                ? Number(archivo.carpeta_id)
+                : null;
+            if (padreArchivo !== carpetaActualId) return false;
+        }
 
         // Filtra por el tipo de archivo seleccionado
         if (tipoFiltro !== "todos") {
@@ -320,23 +389,162 @@ async function actualizarEstadoArchivo(archivo, cambios) {
 async function abrirMenuArchivo(archivo) {
     const esDestacado = Boolean(Number(archivo.destacado));
     const enPapelera = Boolean(Number(archivo.en_papelera));
+    const esCompartido = Boolean(Number(archivo.compartido));
+    const esPropio = !archivo._recibido;
+
+    const botonesExtra = esPropio ? `
+        <div style="display:grid;gap:0.5rem;margin-top:0.8rem;">
+            ${!enPapelera ? '<button id="btn-swal-renombrar" type="button" class="button button--secondary">Renombrar</button>' : ''}
+            ${!enPapelera ? '<button id="btn-swal-compartir" type="button" class="button button--secondary">Compartir con otro usuario</button>' : ''}
+            ${!enPapelera && esCompartido ? '<button id="btn-swal-dejar-compartir" type="button" class="button button--secondary">Dejar de compartir</button>' : ''}
+            ${enPapelera ? '<button id="btn-swal-restaurar" type="button" class="button button--primary">Restaurar de la papelera</button>' : ''}
+        </div>
+    ` : '';
 
     const { value: accion } = await Swal.fire({
         ...SWAL_TEMA,
         title: archivo.nombre,
-        html: `<p style="font-size:0.9rem;margin:0;">Tipo: <strong>${archivo.tipo}</strong> · Tamaño: <strong>${formatearTamano(archivo.tamano)}</strong> · Fecha: <strong>${formatearFecha(archivo.fecha)}</strong></p>`,
+        html: `
+            <p style="font-size:0.9rem;margin:0;">
+                Propietario: <strong>${archivo.propietario ?? "Tú"}</strong> · Tipo: <strong>${archivo.tipo}</strong> · Tamaño: <strong>${formatearTamano(archivo.tamano)}</strong>
+            </p>
+            ${botonesExtra}
+        `,
+        didOpen: () => {
+            document.getElementById("btn-swal-renombrar")?.addEventListener("click", () => {
+                Swal.close();
+                abrirModalRenombrar(archivo);
+            });
+            document.getElementById("btn-swal-compartir")?.addEventListener("click", () => {
+                Swal.close();
+                abrirModalCompartir(archivo);
+            });
+            document.getElementById("btn-swal-dejar-compartir")?.addEventListener("click", async () => {
+                Swal.close();
+                const resp = await fetch(`${URL_API}?accion=dejar_compartir&id=${archivo.id}`, { method: "DELETE" });
+                const data = await resp.json();
+                if (resp.ok) {
+                    archivo.compartido = 0;
+                    renderizarArchivos();
+                    Swal.fire({ ...SWAL_TEMA, icon: "success", title: "Listo", text: data.mensaje, timer: 1500, showConfirmButton: false });
+                } else {
+                    Swal.fire({ ...SWAL_TEMA, icon: "error", title: "Error", text: data.error });
+                }
+            });
+            document.getElementById("btn-swal-restaurar")?.addEventListener("click", async () => {
+                Swal.close();
+                await actualizarEstadoArchivo(archivo, { en_papelera: 0 });
+            });
+        },
+        showConfirmButton: esPropio && !enPapelera,
+        showDenyButton: esPropio,
         showCancelButton: true,
-        showDenyButton: true,
         confirmButtonText: esDestacado ? "Quitar destacado" : "Destacar",
-        denyButtonText: enPapelera ? "Restaurar" : "Mover a papelera",
+        denyButtonText: enPapelera ? "Eliminar definitivamente" : "Mover a papelera",
         cancelButtonText: "Cerrar",
     });
 
-    // Según el botón que tocó el usuario, guarda el cambio correspondiente
     if (accion === true) {
         await actualizarEstadoArchivo(archivo, { destacado: esDestacado ? 0 : 1 });
     } else if (accion === false) {
-        await actualizarEstadoArchivo(archivo, { en_papelera: enPapelera ? 0 : 1 });
+        if (enPapelera) {
+            // Dispara DELETE en archivos.php -> trg_archivos_after_delete
+            const resp = await fetch(`${URL_API}?id=${archivo.id}`, { method: "DELETE" });
+            if (resp.ok) {
+                todosLosArchivos = todosLosArchivos.filter((a) => a.id !== archivo.id);
+                renderizarArchivos();
+            }
+        } else {
+            await actualizarEstadoArchivo(archivo, { en_papelera: 1 });
+        }
+    }
+}
+
+async function abrirModalRenombrar(archivo) {
+    const { value: nuevoNombre } = await Swal.fire({
+        ...SWAL_TEMA,
+        title: "Renombrar elemento",
+        input: "text",
+        inputValue: archivo.nombre,
+        showCancelButton: true,
+        confirmButtonText: "Guardar",
+        cancelButtonText: "Cancelar",
+        inputValidator: (valor) => {
+            const limpio = (valor ?? "").trim();
+            if (!limpio) return "Escribe un nombre válido.";
+            if (limpio.includes("/") || limpio.includes("\\")) return "No puede contener / ni \\.";
+            return null;
+        },
+    });
+
+    if (!nuevoNombre || nuevoNombre.trim() === archivo.nombre) return;
+
+    // Dispara PUT en archivos.php -> trg_archivos_after_update (rama de renombrado)
+    const resp = await fetch(`${URL_API}?id=${archivo.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre: nuevoNombre.trim(), tipo: archivo.tipo }),
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        Object.assign(archivo, data);
+        renderizarArchivos();
+        Swal.fire({ ...SWAL_TEMA, icon: "success", title: "Renombrado", timer: 1400, showConfirmButton: false });
+    } else {
+        Swal.fire({ ...SWAL_TEMA, icon: "error", title: "Error", text: data.error });
+    }
+}
+
+async function abrirModalCompartir(archivo) {
+    const { value: datos } = await Swal.fire({
+        ...SWAL_TEMA,
+        title: `Compartir "${archivo.nombre}"`,
+        width: "32rem",
+        html: `
+            <div class="swal-form">
+                <div class="campo">
+                    <label for="swal-correo-comp">Correo del usuario destinatario</label>
+                    <input id="swal-correo-comp" type="email" placeholder="correo@ejemplo.com" autocomplete="email">
+                </div>
+                <div class="campo">
+                    <label for="swal-permiso-comp">Permiso de acceso</label>
+                    <select id="swal-permiso-comp">
+                        <option value="lectura">Solo lectura</option>
+                        <option value="edicion">Edición</option>
+                    </select>
+                </div>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: "Compartir",
+        cancelButtonText: "Cancelar",
+        preConfirm: () => {
+            const correo_destino = document.getElementById("swal-correo-comp").value.trim();
+            const permiso = document.getElementById("swal-permiso-comp").value;
+            if (!correo_destino) {
+                Swal.showValidationMessage("Escribe un correo válido.");
+                return false;
+            }
+            return { archivo_id: archivo.id, correo_destino, permiso };
+        },
+    });
+
+    if (!datos) return;
+
+    const resp = await fetch(`${URL_API}?accion=compartir`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos),
+    });
+    const res = await resp.json();
+
+    if (resp.ok) {
+        archivo.compartido = 1;
+        renderizarArchivos();
+        Swal.fire({ ...SWAL_TEMA, icon: "success", title: "Compartido", text: res.mensaje, timer: 1600, showConfirmButton: false });
+    } else {
+        Swal.fire({ ...SWAL_TEMA, icon: "error", title: "No se pudo compartir", text: res.error });
     }
 }
 
@@ -376,6 +584,26 @@ function crearTarjeta(archivo) {
 
     // Al tocar cualquier otra parte de la tarjeta, muestra una ventana con los detalles del archivo
     tarjeta.addEventListener("click", () => {
+        const enPapelera = Boolean(Number(archivo.en_papelera));
+
+        // Si es una carpeta activa, entra a ver su contenido
+        if (archivo.tipo === "carpeta" && !enPapelera) {
+            vistaActual = "mi-unidad";
+            carpetaActualId = Number(archivo.id);
+            textoBusqueda = "";
+            if (inputBusqueda) inputBusqueda.value = "";
+
+            botonesVistaSidebar.forEach((b) =>
+                b.classList.toggle("sidebar__enlace--activo", b.dataset.vista === "mi-unidad")
+            );
+            if (tituloPrincipal) {
+                tituloPrincipal.textContent = TITULOS_VISTA["mi-unidad"];
+            }
+            renderizarArchivos();
+            return;
+        }
+
+        // Si es un archivo (o una carpeta en papelera), muestra sus detalles
         Swal.fire({
             ...SWAL_TEMA,
             icon: "info",
@@ -390,9 +618,10 @@ function crearTarjeta(archivo) {
 
 // Limpia el área de archivos y dibuja todos los elementos que deben verse en este momento
 function renderizarArchivos() {
+    actualizarBreadcrumb()
     const visibles = filtrarYOrdenarArchivos();
     const hayFiltrosActivos = Boolean(textoBusqueda) || tipoFiltro !== "todos";
-
+    
     // Muestra u oculta el botón de "Limpiar filtros" según sea necesario
     botonesLimpiar.forEach((btn) => {
         if (!btn.classList.contains("estado-vacio__boton")) {
@@ -439,12 +668,16 @@ async function cargarArchivos() {
         }
 
         // Guarda los archivos recibidos y los muestra en pantalla
-        todosLosArchivos = await respuesta.json();
-
-        if (todosLosArchivos.length === 0) {
-            estado.textContent = "Todavía no tienes archivos.";
+        const [respPropios, respCompartidos] = await Promise.all([fetch(URL_API), fetch(`${URL_API}?vista=compartidos`),]);
+        if (respPropios.status === 401) {
+            window.location.href = "iniciar-sesion.html";
             return;
         }
+
+        const propios = await respPropios.json();
+        const compartidosConmigo = respCompartidos.ok ? await respCompartidos.json() : [];
+        compartidosConmigo.forEach((a) => (a._recibido = true));
+        todosLosArchivos = [...propios, ...compartidosConmigo];
 
         renderizarArchivos();
     } catch (error) {
@@ -474,7 +707,7 @@ async function abrirModalNuevo() {
     );
 
     const opcionesCarpetas = carpetasDisponibles
-        .map((c) => `<option value="${c.id}">${c.nombre}</option>`)
+        .map((c) => `<option value="${c.id}" ${Number(c.id) === carpetaActualId ? "selected" : ""}>${c.nombre}</option>`)
         .join("");
 
     // Muestra la ventana con el formulario

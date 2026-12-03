@@ -264,11 +264,83 @@
                     </button>
                 </h2>
                 <div class="ajuste__panel" id="panel-paquete" role="region" aria-labelledby="boton-paquete" hidden>
-                    <div class="ajuste__form">
-                        <p>Tu plan actual es <strong id="plan-actual">…</strong>.</p>
+                    <form class="ajuste__form" id="form-cambiar-plan">
+                        <p>Tu plan actual es <strong id="plan-actual">…</strong>.
+                            <a href="ofertas-y-paquetes.html" style="color:var(--color-acento);">Ver detalles de planes</a>
+                        </p>
+
+                        <div class="campo">
+                            <label for="plan_id">Cambiar paquete</label>
+                            <select id="plan_id" name="plan_id" required>
+                                <option value="1">Básico — 10 GB ($5.00 / mes)</option>
+                                <option value="2">Pro — 20 GB ($10.00 / mes)</option>
+                                <option value="3">Master — 50 GB ($15.00 / mes)</option>
+                            </select>
+                        </div>
+
+                        <div class="campo">
+                            <label for="sub_metodo_pago">Método de pago</label>
+                            <select id="sub_metodo_pago" name="metodo_pago" required>
+                                <option value="tarjeta">Tarjeta de crédito / débito</option>
+                                <option value="transferencia">Transferencia bancaria (CLABE / RFC)</option>
+                                <option value="paypal">PayPal</option>
+                            </select>
+                        </div>
+
+                        <div class="campo">
+                            <label for="sub_dato_fiscal">Número de tarjeta / RFC / Correo PayPal</label>
+                            <input id="sub_dato_fiscal" name="dato_fiscal" type="text" maxlength="100" required
+                                placeholder="4532-8910-4421-8891">
+                            <span class="campo__ayuda">Se cifra con AES_ENCRYPT y se procesa mediante transacción ACID.</span>
+                        </div>
+
+                        <p class="mensaje" id="estado-pago" role="status" aria-live="polite"></p>
+
                         <div class="ajuste__acciones">
                             <button class="button button--secondary ajuste__cancelar" type="button">Cerrar</button>
-                            <a class="button button--primary" href="ofertas-y-paquetes.html">Cambiar plan</a>
+                            <button class="button button--primary" type="submit">Actualizar plan y pagar</button>
+                        </div>
+                    </form>
+
+                    <div style="margin-top:1.5rem;display:grid;gap:1.5rem;">
+                        <div>
+                            <h3 style="margin-bottom:0.5rem;">Historial de pagos</h3>
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;">
+                                    <thead>
+                                        <tr style="border-bottom:1px solid var(--color-borde);">
+                                            <th style="padding:0.5rem;">Fecha</th>
+                                            <th style="padding:0.5rem;">Plan</th>
+                                            <th style="padding:0.5rem;">Monto</th>
+                                            <th style="padding:0.5rem;">Método</th>
+                                            <th style="padding:0.5rem;">Dato descifrado</th>
+                                            <th style="padding:0.5rem;">Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabla-pagos">
+                                        <tr><td colspan="6" style="padding:0.5rem;">Cargando pagos…</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 style="margin-bottom:0.5rem;">Bitácora de actividad</h3>
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;">
+                                    <thead>
+                                        <tr style="border-bottom:1px solid var(--color-borde);">
+                                            <th style="padding:0.5rem;">Fecha</th>
+                                            <th style="padding:0.5rem;">Acción</th>
+                                            <th style="padding:0.5rem;">Tabla</th>
+                                            <th style="padding:0.5rem;">Descripción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabla-bitacora">
+                                        <tr><td colspan="4" style="padding:0.5rem;">Cargando bitácora…</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -396,6 +468,7 @@
         <p class="footer__texto">Temu Drive · Almacenamiento en la nube</p>
     </footer>
 
+    <script src="../js/pagos.js" defer></script>
     <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script type="module" src="../js/configuracion.js"></script>
 </body>

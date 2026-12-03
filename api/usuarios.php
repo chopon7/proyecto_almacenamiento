@@ -7,7 +7,7 @@
 //   GET    usuarios.php?resumen=1    → { usuarios, espacio, planes } para admin/index.html
 //   GET    usuarios.php?planes=1     → planes activos (para los <select>)
 //   POST   usuarios.php              → crear usuario      (JSON: nombre_usuario, correo, contrasenia, plan_id, rol)
-//   PATCH  usuarios.php?id=2         → editar usuario     (JSON: nombre_usuario, correo, plan_id, rol, activo)
+//   PATCH  usuarios.php?id=2         → editar usuario     (JSON: nombre_usuario, correo, contrasenia?, plan_id, rol, activo)
 //   DELETE usuarios.php?id=2         → eliminar usuario y sus archivos
 //
 // Respuestas: el dato en JSON si sale bien; { "error": "..." } con su código HTTP si no.
@@ -69,12 +69,25 @@ function validarUsuario(PDO $pdo, array $d, bool $parcial, ?int $idActual = null
         $datos['correo'] = $correo;
     }
 
-    if (!$parcial) {
+    // Hash de contraseña:
+    // - En POST (!$parcial) es obligatoria.
+    // - En PATCH ($parcial) es opcional; solo se actualiza si se envía no vacía.
+    $vieneContrasenia = array_key_exists('contrasenia', $d) && (string) $d['contrasenia'] !== '';
+
+    if (!$parcial || $vieneContrasenia) {
         $contrasenia = (string) ($d['contrasenia'] ?? '');
-        if (strlen($contrasenia) < 8) {
-            responder(['error' => 'La contraseña debe tener al menos 8 caracteres.', 'campo' => 'contrasenia'], 422);
+        $longitud = strlen($contrasenia);
+
+        // Bcrypt admite hasta 72 bytes; validar 8..72 evita truncamiento silencioso
+        if ($longitud < 8 || $longitud > 72) {
+            responder([
+                'error' => 'La contraseña debe tener entre 8 y 72 caracteres.',
+                'campo' => 'contrasenia'
+            ], 422);
         }
-        $datos['password_hash'] = password_hash($contrasenia, PASSWORD_DEFAULT);
+
+        // Genera hash Bcrypt ($2y$10$..., 60 caracteres) antes de persistir en BD
+        $datos['password_hash'] = password_hash($contrasenia, PASSWORD_BCRYPT);
     }
 
     if (!$parcial || array_key_exists('plan_id', $d)) {

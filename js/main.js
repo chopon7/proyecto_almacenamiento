@@ -45,6 +45,20 @@ const CLAVE_PAPELERA = "archivos_papelera";
 const CLAVE_BORRADOR_REGISTRO = "borrador_registro";
 const CLAVE_BORRADOR_LOGIN = "borrador_login";
 
+// --- FUNCIONES PARA GUARDAR Y LEER PREFERENCIAS EN EL NAVEGADOR ---
+function leerJSON(clave, valorPorDefecto) {
+    try {
+        const valorGuardado = localStorage.getItem(clave);
+        return valorGuardado ? JSON.parse(valorGuardado) : valorPorDefecto;
+    } catch {
+        return valorPorDefecto;
+    }
+}
+
+function guardarJSON(clave, valor) {
+    localStorage.setItem(clave, JSON.stringify(valor));
+}
+
 // BLOQUE 1: FORMULARIO DE REGISTRO E INICIO DE SESIÓN
 const form = document.getElementById("formulario");
 
@@ -61,7 +75,24 @@ if (form) {
     const esRegistro = Boolean(form.elements["nombre_usuario"]);
     const claveBorrador = esRegistro ? CLAVE_BORRADOR_REGISTRO : CLAVE_BORRADOR_LOGIN;
 
-    // Guarda los campos no sensibles del formulario en localStorage
+    const selectMetodoPago = form.elements["metodo_pago"];
+    const labelDatoFiscal = document.getElementById("label-dato_fiscal");
+    const inputDatoFiscal = form.elements["dato_fiscal"];
+
+    // Actualiza la etiqueta y el ejemplo del campo de pago según el método elegido
+    function actualizarEtiquetaPago() {
+        if (!selectMetodoPago || !labelDatoFiscal || !inputDatoFiscal) return;
+        const textos = {
+            tarjeta:       ["Número de tarjeta", "4532-8910-4421-8891"],
+            transferencia: ["Cuenta CLABE", "002180123456789013"],
+            paypal:        ["Correo de PayPal", "pagos@correo.com"],
+        };
+        const [etiqueta, ejemplo] = textos[selectMetodoPago.value] ?? textos.tarjeta;
+        labelDatoFiscal.textContent = etiqueta;
+        inputDatoFiscal.placeholder = ejemplo;
+    }
+
+    // Guarda los campos no sensibles del formulario en localStorage (nunca contraseña ni dato_fiscal)
     function guardarBorrador() {
         const borrador = {
             correo: form.elements["correo"]?.value ?? "",
@@ -71,6 +102,7 @@ if (form) {
             const planSeleccionado = form.querySelector('input[name="plan"]:checked')?.value ?? "basico";
             borrador.nombre_usuario = form.elements["nombre_usuario"]?.value ?? "";
             borrador.plan = planSeleccionado;
+            borrador.metodo_pago = form.elements["metodo_pago"]?.value ?? "tarjeta";
             borrador.terminos_aceptados = Boolean(form.elements["terminos_aceptados"]?.checked);
         }
 
@@ -90,6 +122,9 @@ if (form) {
                 if (form.elements["nombre_usuario"] && borrador.nombre_usuario) {
                     form.elements["nombre_usuario"].value = borrador.nombre_usuario;
                 }
+                if (form.elements["metodo_pago"] && borrador.metodo_pago) {
+                    form.elements["metodo_pago"].value = borrador.metodo_pago;
+                }
                 if (form.elements["terminos_aceptados"]) {
                     form.elements["terminos_aceptados"].checked = Boolean(borrador.terminos_aceptados);
                 }
@@ -106,6 +141,7 @@ if (form) {
             if (radioObjetivo) {
                 radioObjetivo.checked = true;
             }
+            actualizarEtiquetaPago();
         }
     }
 
@@ -113,7 +149,7 @@ if (form) {
 
     // Quita la alerta roja y guarda el borrador en cuanto el usuario escribe
     form.addEventListener("input", (e) => {
-        if (e.target.matches("input")) {
+        if (e.target.matches("input, select")) {
             limpiarError(e.target);
             guardarBorrador();
         }
@@ -124,6 +160,13 @@ if (form) {
         if (e.target.matches('input[type="radio"], input[type="checkbox"]')) {
             guardarBorrador();
         }
+    });
+
+    // Cambia la etiqueta del dato fiscal cuando el usuario cambia el método de pago
+    selectMetodoPago?.addEventListener("change", () => {
+        actualizarEtiquetaPago();
+        if (inputDatoFiscal) limpiarError(inputDatoFiscal);
+        guardarBorrador();
     });
 
     // Se ejecuta cuando el usuario presiona el botón de enviar el formulario
@@ -141,8 +184,8 @@ if (form) {
             mostrarError(form, "correo", "Ingresa un correo electrónico válido.");
             hayError = true;
         }
-        if (!esContraseniaValida(contrasenia)) {
-            mostrarError(form, "contrasenia", "La contraseña debe tener al menos 8 caracteres.");
+        if (!esContraseniaValida(contrasenia) || contrasenia.length > 72) {
+            mostrarError(form, "contrasenia", "La contraseña debe tener entre 8 y 72 caracteres.");
             hayError = true;
         }
 
@@ -153,10 +196,12 @@ if (form) {
             contrasenia
         };
 
-        // Si es un registro nuevo, revisa también el nombre, el plan y los términos
+        // Si es un registro nuevo, revisa también el nombre, plan, pago y términos
         if (esRegistro) {
             const nombre_usuario = form.elements["nombre_usuario"].value;
             const plan = form.querySelector('input[name="plan"]:checked')?.value ?? "basico";
+            const metodo_pago = form.elements["metodo_pago"]?.value ?? "tarjeta";
+            const dato_fiscal = (form.elements["dato_fiscal"]?.value ?? "").trim();
             const terminos_aceptados = form.elements["terminos_aceptados"].checked;
 
             if (!esNombreValido(nombre_usuario)) {
@@ -167,6 +212,14 @@ if (form) {
                 mostrarError(form, "plan", "Selecciona una modalidad válida.");
                 hayError = true;
             }
+            if (!["tarjeta", "transferencia", "paypal"].includes(metodo_pago)) {
+                mostrarError(form, "metodo_pago", "Selecciona un método de pago válido.");
+                hayError = true;
+            }
+            if (dato_fiscal.length < 8 || dato_fiscal.length > 100) {
+                mostrarError(form, "dato_fiscal", "Ingresa un dato válido (entre 8 y 100 caracteres).");
+                hayError = true;
+            }
             if (!esTerminosAceptados(terminos_aceptados)) {
                 mostrarError(form, "terminos_aceptados", "Debes aceptar los términos y condiciones.");
                 hayError = true;
@@ -175,6 +228,8 @@ if (form) {
             // Agrega los datos extra al paquete
             payload.nombre_usuario = nombre_usuario;
             payload.plan = plan;
+            payload.metodo_pago = metodo_pago;
+            payload.dato_fiscal = dato_fiscal;
             payload.terminos_aceptados = terminos_aceptados;
         }
 
@@ -212,7 +267,7 @@ if (form) {
                 if (esRegistro) {
                     window.location.href = "iniciar-sesion.html"; // Si se registró, lo manda a iniciar sesión
                 } else {
-                    if (data.usuario.rol === 'admin') {
+                    if (data.usuario.rol === "admin") {
                         window.location.href = "../pages/admin/index.html";
                     } else {
                         window.location.href = "../pages/main.html";
@@ -227,7 +282,7 @@ if (form) {
         }
     });
 
-    // mostrar u ocultar la contraseña (checkbox del login)
+    // mostrar u ocultar la contraseña (checkbox del login/registro)
     const verContrasenia = document.getElementById("mostrar_contrasenia");
     const campoContrasenia = form.elements["contrasenia"];
     verContrasenia?.addEventListener("change", () => {
@@ -245,8 +300,8 @@ if (form) {
     const botonLimpiar = document.getElementById("limpiar-formulario");
     botonLimpiar?.addEventListener("click", async () => {
         const hayAlgo = [...form.elements].some((c) =>
-            (c.type === "text" || c.type === "email" || c.type === "password") && c.value !== "" ||
-            c.type === "checkbox" && c.checked
+            ((c.type === "text" || c.type === "email" || c.type === "password") && c.value !== "") ||
+            (c.type === "checkbox" && c.checked)
         );
 
         // si no hay nada escrito no tiene caso preguntar
@@ -274,6 +329,7 @@ if (form) {
         form.reset();
         const radioDefault = form.querySelector(`input[name="plan"][value="${leerPaqueteSeleccionado()}"]`);
         if (radioDefault) radioDefault.checked = true;
+        actualizarEtiquetaPago();
         limpiarErrores(form);
         mostrarMensaje(form, "");
         form.elements["nombre_usuario"].focus();
@@ -310,20 +366,6 @@ if (form) {
     // Listas guardadas en el navegador con los IDs de archivos marcados como favoritos o borrados
     let destacadosIds = new Set(leerJSON(CLAVE_DESTACADOS, []));
     let papeleraIds = new Set(leerJSON(CLAVE_PAPELERA, []));
-
-    // --- FUNCIONES PARA GUARDAR Y LEER PREFERENCIAS EN EL NAVEGADOR ---
-    function leerJSON(clave, valorPorDefecto) {
-        try {
-            const valorGuardado = localStorage.getItem(clave);
-            return valorGuardado ? JSON.parse(valorGuardado) : valorPorDefecto;
-        } catch {
-            return valorPorDefecto;
-        }
-    }
-
-    function guardarJSON(clave, valor) {
-        localStorage.setItem(clave, JSON.stringify(valor));
-    }
 
     // MODO CLARO / OSCURO
     function sincronizarAriaTema() {

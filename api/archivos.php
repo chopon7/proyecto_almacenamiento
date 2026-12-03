@@ -4,7 +4,7 @@ require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
 
 // Inicia o recupera la sesión del usuario para saber quién está haciendo la petición
-session_start();
+requiereSesion();
 
 // VERIFICACIÓN DE SEGURIDAD
 // Revisa si el usuario ya inició sesión; si no, detiene todo y le avisa que no tiene permiso
@@ -18,47 +18,39 @@ $usuarioId = (int) $_SESSION['usuario_id'];
 // FUNCIÓN PARA REVISAR QUE LOS DATOS DEL ARCHIVO SEAN CORRECTOS
 function validarArchivo(array $d): array
 {
-    // Limpia espacios extra y prepara cada dato recibido; si falta alguno, le pone un valor por defecto
-    $nombre          = trim($d['nombre'] ?? '');
-    $tipo            = trim($d['tipo'] ?? '');
-    $carpetaId       = isset($d['carpeta_id']) && $d['carpeta_id'] !== '' ? (int) $d['carpeta_id'] : null;
-    $mime            = isset($d['mime']) && trim((string) $d['mime']) !== '' ? trim((string) $d['mime']) : null;
-    $tamano          = isset($d['tamano']) ? (int) $d['tamano'] : 0;
-    $nombreGuardado  = isset($d['nombre_guardado']) && trim((string) $d['nombre_guardado']) !== '' ? trim((string) $d['nombre_guardado']) : null;
-    $destacado       = !empty($d['destacado']) ? 1 : 0; // Convierte a 1 (sí) o 0 (no)
-    $compartido      = !empty($d['compartido']) ? 1 : 0; // Convierte a 1 (sí) o 0 (no)
+    $nombre         = trim($d['nombre'] ?? '');
+    $tipo           = trim($d['tipo'] ?? '');
+    $carpetaId      = isset($d['carpeta_id']) && $d['carpeta_id'] !== '' ? (int) $d['carpeta_id'] : null;
+    $mime           = isset($d['mime']) && trim((string) $d['mime']) !== '' ? trim((string) $d['mime']) : null;
+    $tamano         = isset($d['tamano']) ? (int) $d['tamano'] : 0;
+    $nombreGuardado = isset($d['nombre_guardado']) && trim((string) $d['nombre_guardado']) !== '' ? trim((string) $d['nombre_guardado']) : null;
+    $destacado      = !empty($d['destacado']) ? 1 : 0;
+    $compartido     = !empty($d['compartido']) ? 1 : 0;
 
-    // Lista única de tipos de archivo permitidos en el sistema
     $tipos = ['carpeta', 'documento', 'imagen', 'audio', 'video', 'datos', 'comprimido', 'web', 'ejecutable', 'sistema', 'otro'];
 
-    // Revisa que el nombre no esté vacío, no sea demasiado largo y no tenga diagonales (/ o \)
     if ($nombre === '' || mb_strlen($nombre) > 255 || strpbrk($nombre, '/\\') !== false) {
         responder(['error' => 'El nombre debe tener entre 1 y 255 caracteres y no puede llevar / ni \\'], 422);
     }
-    // Revisa que el tipo elegido esté dentro de la lista permitida
     if (!in_array($tipo, $tipos, true)) {
         responder(['error' => 'Tipo de archivo no válido'], 422);
     }
-    // Evita que se guarden tamaños negativos
     if ($tamano < 0) {
         responder(['error' => 'El tamaño no puede ser negativo'], 422);
     }
-    // Revisa que los textos técnicos no pasen el límite de letras permitido
     if ($mime !== null && mb_strlen($mime) > 100) {
         responder(['error' => 'El tipo MIME no puede superar 100 caracteres'], 422);
     }
-    if ($nombreGuardado !== null && mb_strlen($nombreGuardado) > 50) {
-        responder(['error' => 'El nombre guardado no puede superar 50 caracteres'], 422);
+    if ($nombreGuardado !== null && mb_strlen($nombreGuardado) > 100) {
+        responder(['error' => 'El nombre guardado no puede superar 100 caracteres'], 422);
     }
 
-    // Si lo que se va a crear es una carpeta, borra el peso y datos exclusivos de archivos
     if ($tipo === 'carpeta') {
         $mime = null;
         $tamano = 0;
         $nombreGuardado = null;
     }
 
-    // Devuelve todos los datos ya limpios, revisados y listos para guardarse
     return [
         'carpeta_id'      => $carpetaId,
         'nombre'          => $nombre,
@@ -87,78 +79,126 @@ try {
     switch ($method) {
         // CASO 1: CONSULTAR / LEER ARCHIVOS (GET)
         case 'GET':
-            // Si pidieron un archivo en específico por su ID, lo busca y lo devuelve
+            // Historial generado automáticamente por los Triggers en bitacora_auditoria
+            if (isset($_GET['bitacora'])) {
+                $stmt = $pdo->prepare(
+                    'SELECT id, tabla_afectada, accion, registro_id, descripcion, fecha_evento
+                     FROM bitacora_auditoria
+                     WHERE usuario_id = :usuario
+                     ORDER BY fecha_evento DESC
+                     LIMIT 25'
+                );
+                $stmt->execute(['usuario' => $usuarioId]);
+                responder($stmt->fetchAll());
+            }
+
+            // Vista 2: Archivos que otros usuarios compartieron conmigo
+            if (($_GET['vista'] ?? '') === 'compartidos') {
+                $stmt = $pdo->prepare(
+                    "SELECT archivo_id AS id, NULL AS carpeta_id, archivo_nombre AS nombre,
+                            archivo_tipo AS tipo, tamano, 0 AS destacado, 1 AS compartido,
+                            0 AS en_papelera, propietario_nombre AS propietario,
+                            permiso, DATE(fecha_compartido) AS fecha
+                     FROM vw_archivos_compartidos_detalle
+                     WHERE usuario_destino_id = :usuario
+                     ORDER BY fecha_compartido DESC"
+                );
+                $stmt->execute(['usuario' => $usuarioId]);
+                responder($stmt->fetchAll());
+            }
+
             if ($id !== null) {
                 $stmt = $pdo->prepare(
                     "SELECT $columnasSelect FROM archivos WHERE id = :id AND usuario_id = :usuario"
                 );
                 $stmt->execute(['id' => $id, 'usuario' => $usuarioId]);
                 $archivo = $stmt->fetch();
-
                 if (!$archivo) {
                     responder(['error' => 'No se encontró el archivo'], 404);
                 }
                 responder($archivo);
             }
 
-            // Si no pidieron uno en especial, busca todos los archivos del usuario (filtrando por nombre si escribió algo)
             $buscar = trim($_GET['buscar'] ?? '');
             $stmt = $pdo->prepare(
                 "SELECT $columnasSelect FROM archivos
                  WHERE usuario_id = :usuario AND nombre LIKE :buscar
-                 ORDER BY tipo = 'carpeta' DESC, id ASC" // Pone las carpetas primero
+                 ORDER BY tipo = 'carpeta' DESC, id ASC"
             );
             $stmt->execute(['usuario' => $usuarioId, 'buscar' => "%$buscar%"]);
-
-            // Envía la lista completa encontrada hacia la página
             responder($stmt->fetchAll());
             break;
 
         // CASO 2: CREAR UN NUEVO ARCHIVO O CARPETA (POST)
         case 'POST':
-            // Lee los datos enviados desde el formulario y los valida
-            $datos = validarArchivo(leerJson());
+$json = leerJson();
 
-            // Si el usuario eligió meterlo dentro de una carpeta, verifica que esa carpeta exista y sea suya
+            // SP 2: Compartir archivo por correo con otro usuario
+            if (($_GET['accion'] ?? '') === 'compartir') {
+                $archivoId     = (int) ($json['archivo_id'] ?? 0);
+                $correoDestino = trim((string) ($json['correo_destino'] ?? ''));
+                $permiso       = ($json['permiso'] ?? 'lectura') === 'edicion' ? 'edicion' : 'lectura';
+
+                if ($archivoId <= 0 || !filter_var($correoDestino, FILTER_VALIDATE_EMAIL)) {
+                    responder(['error' => 'Selecciona un archivo y un correo válido.'], 422);
+                }
+
+                // Verificar que el archivo pertenezca al usuario actual
+                $dueno = $pdo->prepare('SELECT id FROM archivos WHERE id = :id AND usuario_id = :uid');
+                $dueno->execute(['id' => $archivoId, 'uid' => $usuarioId]);
+                if (!$dueno->fetch()) {
+                    responder(['error' => 'No tienes permiso para compartir este archivo.'], 403);
+                }
+
+                $stmt = $pdo->prepare('CALL sp_compartir_archivo(:aid, :pid, :correo, :permiso)');
+                $stmt->execute([
+                    'aid'     => $archivoId,
+                    'pid'     => $usuarioId,
+                    'correo'  => $correoDestino,
+                    'permiso' => $permiso,
+                ]);
+                $stmt->closeCursor();
+
+                responder(['ok' => true, 'mensaje' => "Archivo compartido con $correoDestino."]);
+            }
+
+            // SP 1: Subir archivo validando límite de almacenamiento del plan (dispara Trigger INSERT)
+            $datos = validarArchivo($json);
+
             if ($datos['carpeta_id'] !== null) {
                 $stmtCarpeta = $pdo->prepare(
                     "SELECT id FROM archivos WHERE id = :cid AND usuario_id = :uid AND tipo = 'carpeta' LIMIT 1"
                 );
-                $stmtCarpeta->execute([
-                    'cid' => $datos['carpeta_id'],
-                    'uid' => $usuarioId,
-                ]);
+                $stmtCarpeta->execute(['cid' => $datos['carpeta_id'], 'uid' => $usuarioId]);
                 if (!$stmtCarpeta->fetch()) {
                     responder(['error' => 'La carpeta seleccionada no es válida'], 422);
                 }
             }
 
-            // Guarda el nuevo registro en la tabla de archivos de la base de datos
             $stmt = $pdo->prepare(
-                'INSERT INTO archivos (
-                    usuario_id, carpeta_id, nombre, tipo, mime, tamano, nombre_guardado, destacado, compartido
-                ) VALUES (
-                    :usuario_id, :carpeta_id, :nombre, :tipo, :mime, :tamano, :nombre_guardado, :destacado, :compartido
-                )'
+                'CALL sp_subir_archivo(:uid, :cid, :nombre, :tipo, :mime, :tamano, :guardado, @nuevo_id)'
             );
-
             $stmt->execute([
-                'usuario_id'      => $usuarioId,
-                'carpeta_id'      => $datos['carpeta_id'],
-                'nombre'          => $datos['nombre'],
-                'tipo'            => $datos['tipo'],
-                'mime'            => $datos['mime'],
-                'tamano'          => $datos['tamano'],
-                'nombre_guardado' => $datos['nombre_guardado'],
-                'destacado'       => $datos['destacado'],
-                'compartido'      => $datos['compartido'],
+                'uid'      => $usuarioId,
+                'cid'      => $datos['carpeta_id'],
+                'nombre'   => $datos['nombre'],
+                'tipo'     => $datos['tipo'],
+                'mime'     => $datos['mime'],
+                'tamano'   => $datos['tamano'],
+                'guardado' => $datos['nombre_guardado'],
             ]);
+            $stmt->closeCursor();
 
-            // Busca el archivo recién creado para devolverlo completo y confirmarle a la pantalla que se guardó
-            $nuevoId = (int) $pdo->lastInsertId();
+            $nuevoId = (int) $pdo->query('SELECT @nuevo_id')->fetchColumn();
+
+            // Si venía marcado como destacado o compartido desde el modal, aplicarlo
+            if ($datos['destacado'] || $datos['compartido']) {
+                $pdo->prepare('UPDATE archivos SET destacado = :d, compartido = :c WHERE id = :id')
+                    ->execute(['d' => $datos['destacado'], 'c' => $datos['compartido'], 'id' => $nuevoId]);
+            }
+
             $stmt = $pdo->prepare("SELECT $columnasSelect FROM archivos WHERE id = :id");
             $stmt->execute(['id' => $nuevoId]);
-
             responder($stmt->fetch(), 201);
             break;
 
@@ -167,22 +207,25 @@ try {
             if ($id === null) {
                 responder(['error' => 'Falta el id'], 400);
             }
-            [$nombre, $tipo] = validarArchivo(leerJson());
+            $datos = validarArchivo(leerJson());
 
-            // Revisa que el archivo exista y pertenezca al usuario conectado
             $existe = $pdo->prepare('SELECT id FROM archivos WHERE id = :id AND usuario_id = :usuario');
             $existe->execute(['id' => $id, 'usuario' => $usuarioId]);
             if (!$existe->fetch()) {
                 responder(['error' => 'No se encontró el archivo'], 404);
             }
 
-            // Actualiza el nombre y tipo en la base de datos
+            // Dispara trg_archivos_after_update si cambia el nombre
             $stmt = $pdo->prepare(
                 'UPDATE archivos SET nombre = :nombre, tipo = :tipo WHERE id = :id AND usuario_id = :usuario'
             );
-            $stmt->execute(['nombre' => $nombre, 'tipo' => $tipo, 'id' => $id, 'usuario' => $usuarioId]);
+            $stmt->execute([
+                'nombre'  => $datos['nombre'],
+                'tipo'    => $datos['tipo'],
+                'id'      => $id,
+                'usuario' => $usuarioId,
+            ]);
 
-            // Devuelve el archivo ya actualizado
             $stmt = $pdo->prepare("SELECT $columnasSelect FROM archivos WHERE id = :id");
             $stmt->execute(['id' => $id]);
             responder($stmt->fetch());
@@ -190,15 +233,14 @@ try {
 
         // CASO 4: CAMBIOS RÁPIDOS DE ESTADO (PATCH)
         case 'PATCH':
-            if ($id === null) {
+           if ($id === null) {
                 responder(['error' => 'Falta el id'], 400);
             }
 
-            $datos = leerJson();
+            $datos  = leerJson();
             $campos = [];
             $params = ['id' => $id, 'usuario' => $usuarioId];
 
-            // Prepara solo los cambios que se hayan pedido (destacar, mover a papelera o compartir)
             if (array_key_exists('destacado', $datos)) {
                 $campos[] = 'destacado = :destacado';
                 $params['destacado'] = (int) (bool) $datos['destacado'];
@@ -212,26 +254,23 @@ try {
                 $params['compartido'] = (int) (bool) $datos['compartido'];
             }
 
-            // Si no enviaron ningún cambio válido, avisa del error
             if (empty($campos)) {
                 responder(['error' => 'No hay campos válidos para actualizar'], 400);
             }
 
-            // Aplica los cambios en la base de datos
+            // Dispara trg_archivos_after_update cuando en_papelera cambia entre 0 y 1
             $sqlUpdate = 'UPDATE archivos SET ' . implode(', ', $campos) . ' WHERE id = :id AND usuario_id = :usuario';
             $stmt = $pdo->prepare($sqlUpdate);
             $stmt->execute($params);
 
-            // Busca y devuelve el archivo actualizado para refrescar la pantalla
             $stmt = $pdo->prepare("SELECT $columnasSelect FROM archivos WHERE id = :id AND usuario_id = :usuario");
             $stmt->execute(['id' => $id, 'usuario' => $usuarioId]);
             $archivo = $stmt->fetch();
-
             if (!$archivo) {
                 responder(['error' => 'No se encontró el archivo'], 404);
             }
             responder($archivo);
-            break;    
+            break;
 
         // CASO 5: ELIMINAR DEFINITIVAMENTE UN ARCHIVO (DELETE)
         case 'DELETE':
@@ -239,24 +278,37 @@ try {
                 responder(['error' => 'Falta el id'], 400);
             }
 
-            // Borra el registro de la base de datos si pertenece al usuario
+            // Dispara trg_compartidos_after_delete y cambia compartido = FALSE automáticamente
+            if (($_GET['accion'] ?? '') === 'dejar_compartir') {
+                $stmt = $pdo->prepare(
+                    'DELETE FROM archivos_compartidos WHERE archivo_id = :id AND propietario_id = :usuario'
+                );
+                $stmt->execute(['id' => $id, 'usuario' => $usuarioId]);
+
+                if ($stmt->rowCount() === 0) {
+                    responder(['error' => 'Este archivo no está compartido o no eres el propietario.'], 404);
+                }
+                responder(['ok' => true, 'mensaje' => 'Se dejó de compartir el archivo.']);
+            }
+
+            // Dispara trg_archivos_after_delete
             $stmt = $pdo->prepare('DELETE FROM archivos WHERE id = :id AND usuario_id = :usuario');
             $stmt->execute(['id' => $id, 'usuario' => $usuarioId]);
 
-            // Si no se borró nada, significa que el archivo no existía o no era suyo
             if ($stmt->rowCount() === 0) {
                 responder(['error' => 'No se encontró el archivo'], 404);
             }
-            // Responde que todo salió bien sin necesidad de enviar más texto
             http_response_code(204);
             exit;
 
-        // Si intentan hacer una operación desconocida, avisa que no está permitida
         default:
             responder(['error' => 'Método no permitido'], 405);
     }
 
 } catch (PDOException $ex) {
-    // Si ocurre cualquier falla interna con la base de datos, envía un aviso general sin exponer detalles técnicos
+    // Captura los mensajes personalizados de SIGNAL SQLSTATE '45000' (ej. cuota llena o correo inexistente)
+    if ($ex->getCode() === '45000') {
+        responder(['error' => $ex->errorInfo[2] ?? 'Operación rechazada por regla de negocio.'], 422);
+    }
     responder(['error' => 'Ocurrió un error en la base de datos'], 500);
 }
