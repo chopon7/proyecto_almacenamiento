@@ -201,10 +201,20 @@ try {
             buscarUsuario($pdo, $id); // 404 si no existe
 
             // Primero sus archivos y luego el usuario: las dos cosas o ninguna
+            // nombres en disco antes de borrar las filas
+            $enDisco = $pdo->prepare('SELECT nombre_guardado FROM archivos WHERE usuario_id = :id AND nombre_guardado IS NOT NULL');
+            $enDisco->execute(['id' => $id]);
+            $nombresDisco = $enDisco->fetchAll(PDO::FETCH_COLUMN);
+
             $pdo->beginTransaction();
             $pdo->prepare('DELETE FROM archivos WHERE usuario_id = :id')->execute(['id' => $id]);
             $pdo->prepare('DELETE FROM usuarios WHERE id = :id')->execute(['id' => $id]);
             $pdo->commit();
+
+            // ya borradas las filas, se borran los archivos reales
+            foreach ($nombresDisco as $guardado) {
+                @unlink(CARPETA_ARCHIVOS . '/' . basename($guardado));
+            }
 
             responder(['mensaje' => 'Usuario eliminado correctamente.']);
             break;
