@@ -20,6 +20,7 @@ const botonesFiltro = document.querySelectorAll(".filtro-btn[data-tipo]"); // Bo
 const selectOrden = document.querySelector("#ordenar-por"); // Lista desplegable para ordenar (A-Z, fecha, tamaño)
 const botonesModoVista = document.querySelectorAll(".botones__vista .boton-icono[data-vista-modo]"); // Botones para ver en cuadrícula o en lista
 const botonesLimpiar = document.querySelectorAll(".boton-limpiar"); // Botones para quitar los filtros aplicados
+const botonVaciarPapelera = document.querySelector("#vaciar-papelera");
 
 // --- CONFIGURACIÓN Y LISTAS DE APOYO ---
 const CLAVE_TEMA = "tema";
@@ -707,6 +708,11 @@ function renderizarArchivos() {
     actualizarBreadcrumb()
     const visibles = filtrarYOrdenarArchivos();
     const hayFiltrosActivos = Boolean(textoBusqueda) || tipoFiltro !== "todos";
+    const totalEnPapelera = todosLosArchivos.filter((a) => Boolean(Number(a.en_papelera))).length;
+
+    if (botonVaciarPapelera) {
+        botonVaciarPapelera.hidden = !(vistaActual === "papelera" && totalEnPapelera > 0);
+    }
     
     // Muestra u oculta el botón de "Limpiar filtros" según sea necesario
     botonesLimpiar.forEach((btn) => {
@@ -973,5 +979,59 @@ async function abrirModalNuevo() {
         });
     }
 }
+
+botonVaciarPapelera?.addEventListener("click", async () => {
+    const cantidad = todosLosArchivos.filter((a) => Boolean(Number(a.en_papelera))).length;
+    if (cantidad === 0) return;
+
+    const { isConfirmed } = await Swal.fire({
+        ...SWAL_TEMA,
+        customClass: {
+            ...SWAL_TEMA.customClass,
+            confirmButton: "button button--peligro",
+        },
+        icon: "warning",
+        title: "¿Vaciar la papelera?",
+        text: `Se eliminarán definitivamente ${cantidad} ${cantidad === 1 ? "elemento" : "elementos"}. Esta acción no se puede deshacer.`,
+        showCancelButton: true,
+        confirmButtonText: "Sí, vaciar papelera",
+        cancelButtonText: "Cancelar",
+        reverseButtons: true,
+        focusCancel: true,
+    });
+
+    if (!isConfirmed) return;
+
+    try {
+        const resp = await fetch(`${URL_API}?accion=vaciar_papelera`, { method: "DELETE" });
+        const data = await resp.json();
+
+        if (!resp.ok) {
+            throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+
+        // Quita de la lista en memoria todo lo que estaba en papelera y redibuja
+        todosLosArchivos = todosLosArchivos.filter((a) => !Boolean(Number(a.en_papelera)));
+        renderizarArchivos();
+
+        Swal.fire({
+            ...SWAL_TEMA,
+            icon: "success",
+            title: "Papelera vacía",
+            text: data.mensaje,
+            timer: 1600,
+            showConfirmButton: false,
+        });
+    } catch (error) {
+        console.error(error);
+        Swal.fire({
+            ...SWAL_TEMA,
+            icon: "error",
+            title: "Error al vaciar",
+            text: error.message || "No se pudo vaciar la papelera.",
+            confirmButtonText: "Aceptar",
+        });
+    }
+});
 
 cargarArchivos();

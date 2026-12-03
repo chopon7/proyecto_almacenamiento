@@ -319,6 +319,33 @@ try {
                 responder(['error' => 'Falta el id'], 400);
             }
 
+            // Vaciar toda la papelera del usuario (dispara trg_archivos_after_delete por cada elemento)
+            if (($_GET['accion'] ?? '') === 'vaciar_papelera') {
+                $stmt = $pdo->prepare(
+                    'DELETE FROM archivos
+                     WHERE usuario_id = :usuario AND en_papelera = 1
+                     ORDER BY carpeta_id IS NULL ASC'
+                );
+
+                // Se ejecuta en ciclo por si hay subcarpetas anidadas (ON DELETE RESTRICT)
+                $eliminados = 0;
+                do {
+                    $stmt->execute(['usuario' => $usuarioId]);
+                    $borradosAhora = $stmt->rowCount();
+                    $eliminados += $borradosAhora;
+                } while ($borradosAhora > 0);
+
+                responder([
+                    'ok' => true,
+                    'eliminados' => $eliminados,
+                    'mensaje' => 'La papelera se vació correctamente.'
+                ]);
+            }
+
+            if ($id === null) {
+                responder(['error' => 'Falta el id'], 400);
+            }
+
             // Dispara trg_compartidos_after_delete y cambia compartido = FALSE automáticamente
             if (($_GET['accion'] ?? '') === 'dejar_compartir') {
                 $stmt = $pdo->prepare(

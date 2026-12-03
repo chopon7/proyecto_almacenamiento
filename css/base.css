@@ -416,7 +416,7 @@ h3 {
 }
 
 
-/*8 BOTONESSSSSS*/
+/*8 BOTONES*/
 .button {
     text-decoration: none;
     display: inline-block;
@@ -430,6 +430,10 @@ h3 {
     cursor: pointer;
     font-family: var(--fuente-principal);
     transition: transform var(--tiempo-transicion) ease, background-color var(--tiempo-transicion) ease;
+}
+
+.button[hidden] {
+    display: none;
 }
 
 .button--primary {
