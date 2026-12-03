@@ -11,9 +11,14 @@
 //   DELETE usuarios.php?id=2         → eliminar usuario y sus archivos
 //
 // Respuestas: el dato en JSON si sale bien; { "error": "..." } con su código HTTP si no.
+// CONTROLADOR: valida y responde; las consultas estan en modelos/
 
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
+require __DIR__ . '/modelos/Usuario.php';
+require __DIR__ . '/modelos/Plan.php';
+require __DIR__ . '/modelos/Archivo.php';
+require __DIR__ . '/modelos/Pago.php';
 
 requiereAdmin();
 
@@ -21,20 +26,10 @@ requiereAdmin();
 // suspender ni borrar a sí mismo (si no, el sitio se podría quedar sin admin).
 $miId = (int) $_SESSION['usuario_id'];
 
-// Todos los datos de un usuario MENOS password_hash, con su plan y el espacio que usa
-const SQL_USUARIOS = '
-    SELECT u.id, u.nombre_usuario, u.correo, u.rol, u.activo, u.fecha_registro,
-           u.plan_id, p.nombre AS plan_nombre, p.limite_gb, p.precio_mensual,
-           (SELECT COALESCE(SUM(a.tamano), 0) FROM archivos a WHERE a.usuario_id = u.id) AS espacio_usado
-    FROM usuarios u
-    JOIN planes p ON p.id = u.plan_id';
-
 // Busca un usuario por id; responde 404 si no existe
 function buscarUsuario(PDO $pdo, int $id): array
 {
-    $stmt = $pdo->prepare(SQL_USUARIOS . ' WHERE u.id = :id');
-    $stmt->execute(['id' => $id]);
-    $usuario = $stmt->fetch();
+    $usuario = Usuario::buscar($pdo, $id);
     if (!$usuario) {
         responder(['error' => 'Usuario no encontrado'], 404);
     }
@@ -61,9 +56,7 @@ function validarUsuario(PDO $pdo, array $d, bool $parcial, ?int $idActual = null
             responder(['error' => 'Ingresa un correo válido.', 'campo' => 'correo'], 422);
         }
         // El correo no se puede repetir (sin contar al mismo usuario que se edita)
-        $stmt = $pdo->prepare('SELECT id FROM usuarios WHERE correo = :correo AND id <> :id LIMIT 1');
-        $stmt->execute(['correo' => $correo, 'id' => $idActual ?? 0]);
-        if ($stmt->fetch()) {
+        if (Usuario::correoEnUso($pdo, $correo, $idActual ?? 0)) {
             responder(['error' => 'Este correo ya está registrado.', 'campo' => 'correo'], 409);
         }
         $datos['correo'] = $correo;
@@ -92,9 +85,7 @@ function validarUsuario(PDO $pdo, array $d, bool $parcial, ?int $idActual = null
 
     if (!$parcial || array_key_exists('plan_id', $d)) {
         $planId = (int) ($d['plan_id'] ?? 0);
-        $stmt = $pdo->prepare('SELECT id FROM planes WHERE id = :id AND activo = 1');
-        $stmt->execute(['id' => $planId]);
-        if (!$stmt->fetch()) {
+        if (!Plan::existeVisible($pdo, $planId)) {
             responder(['error' => 'El plan seleccionado no es válido.', 'campo' => 'plan_id'], 422);
         }
         $datos['plan_id'] = $planId;
@@ -125,37 +116,28 @@ try {
             // Los 3 números del Resumen
             if (isset($_GET['resumen'])) {
                 responder([
-                    'usuarios' => (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(),
-                    'espacio'  => (int) $pdo->query('SELECT COALESCE(SUM(tamano), 0) FROM archivos')->fetchColumn(),
-                    'planes'   => (int) $pdo->query('SELECT COUNT(*) FROM planes WHERE activo = 1')->fetchColumn(),
+                    'usuarios' => Usuario::contar($pdo),
+                    'espacio'  => Archivo::espacioTotal($pdo),
+                    'planes'   => Plan::contarVisibles($pdo),
                 ]);
             }
 
             // Planes para los <select> del panel
             if (isset($_GET['planes'])) {
-                $planes = $pdo->query(
-                    'SELECT id, clave, nombre, limite_gb, precio_mensual FROM planes WHERE activo = 1 ORDER BY orden'
-                )->fetchAll();
-                responder($planes);
+                responder(Plan::paraSelect($pdo));
             }
 
             if ($id !== null) {
                 responder(buscarUsuario($pdo, $id));
             }
 
-            responder($pdo->query(SQL_USUARIOS . ' ORDER BY u.id')->fetchAll());
+            responder(Usuario::listar($pdo));
             break;
 
         case 'POST':
             $datos = validarUsuario($pdo, leerJson(), false);
 
-            $stmt = $pdo->prepare(
-                'INSERT INTO usuarios (nombre_usuario, correo, password_hash, rol, plan_id)
-                 VALUES (:nombre_usuario, :correo, :password_hash, :rol, :plan_id)'
-            );
-            $stmt->execute($datos);
-
-            responder(buscarUsuario($pdo, (int) $pdo->lastInsertId()), 201);
+            responder(buscarUsuario($pdo, Usuario::crear($pdo, $datos)), 201);
             break;
 
         case 'PATCH':
@@ -174,14 +156,8 @@ try {
                 responder(['error' => 'No puedes quitarte el rol de administrador ni suspender tu propia cuenta.'], 403);
             }
 
-            // Solo se arman los "campo = :campo" de los datos que pasaron la validación (nombres fijos, no del usuario)
-            $sets = [];
-            foreach (array_keys($datos) as $campo) {
-                $sets[] = "$campo = :$campo";
-            }
-            $datos['id'] = $id;
-            $stmt = $pdo->prepare('UPDATE usuarios SET ' . implode(', ', $sets) . ' WHERE id = :id');
-            $stmt->execute($datos);
+            // solo llegan campos que paso validarUsuario() (nombres fijos, no del usuario)
+            Usuario::actualizar($pdo, $id, $datos);
 
             // Si el admin cambió su propio nombre, el header lo debe mostrar
             if ($id === $miId && isset($datos['nombre_usuario'])) {
@@ -200,16 +176,14 @@ try {
             }
             buscarUsuario($pdo, $id); // 404 si no existe
 
-            // Primero sus archivos y luego el usuario: las dos cosas o ninguna
-            // nombres en disco antes de borrar las filas
-            $enDisco = $pdo->prepare('SELECT nombre_guardado FROM archivos WHERE usuario_id = :id AND nombre_guardado IS NOT NULL');
-            $enDisco->execute(['id' => $id]);
-            $nombresDisco = $enDisco->fetchAll(PDO::FETCH_COLUMN);
+            // con pagos no se borra (historial financiero, la base lo protege con RESTRICT): se suspende
+            if (Pago::contarDeUsuario($pdo, $id) > 0) {
+                responder(['error' => 'Este usuario tiene pagos registrados y no se puede eliminar. Suspéndelo en Editar → Estado.'], 409);
+            }
 
-            $pdo->beginTransaction();
-            $pdo->prepare('DELETE FROM archivos WHERE usuario_id = :id')->execute(['id' => $id]);
-            $pdo->prepare('DELETE FROM usuarios WHERE id = :id')->execute(['id' => $id]);
-            $pdo->commit();
+            // nombres en disco antes de borrar las filas; despues, archivos y usuario en una transaccion
+            $nombresDisco = Archivo::nombresEnDiscoDeUsuario($pdo, $id);
+            Usuario::eliminarConArchivos($pdo, $id);
 
             // ya borradas las filas, se borran los archivos reales
             foreach ($nombresDisco as $guardado) {

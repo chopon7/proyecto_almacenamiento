@@ -1,7 +1,8 @@
 <?php
-// api/pagos.php
+// pagos: lista descifrada y cambio de plan. CONTROLADOR; las consultas estan en modelos/Pago.php
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
+require __DIR__ . '/modelos/Pago.php';
 
 requiereSesion();
 $usuarioId = (int) $_SESSION['usuario_id'];
@@ -14,22 +15,8 @@ try {
     $metodo = $_SERVER['REQUEST_METHOD'];
 
     if ($metodo === 'GET') {
-        // Descifra los datos fiscales/tarjeta con AES_DECRYPT
-        $sql = 'SELECT p.id, u.nombre_usuario, pl.nombre AS plan, p.monto, p.metodo_pago,
-                       CAST(AES_DECRYPT(p.dato_fiscal_cifrado, :llave) AS CHAR CHARACTER SET utf8mb4) AS dato_fiscal,
-                       p.estado, p.fecha_pago
-                FROM pagos p
-                JOIN usuarios u ON u.id = p.usuario_id
-                JOIN planes pl  ON pl.id = p.plan_id';
-
-        if ($esAdmin) {
-            $stmt = $pdo->prepare($sql . ' ORDER BY p.fecha_pago DESC');
-            $stmt->execute(['llave' => $llaveAes]);
-        } else {
-            $stmt = $pdo->prepare($sql . ' WHERE p.usuario_id = :uid ORDER BY p.fecha_pago DESC');
-            $stmt->execute(['llave' => $llaveAes, 'uid' => $usuarioId]);
-        }
-        responder($stmt->fetchAll());
+        // el admin ve todos; el usuario solo los suyos (descifrados con AES_DECRYPT)
+        responder(Pago::listar($pdo, $llaveAes, $esAdmin ? null : $usuarioId));
     }
 
     if ($metodo === 'POST') {
@@ -46,19 +33,7 @@ try {
         }
 
         // Ejecuta la Transacción ACID (pagos + usuarios + bitacora_auditoria)
-        $stmt = $pdo->prepare(
-            'CALL sp_procesar_suscripcion(:uid, :pid, :metodo, :dato, :llave, @pago_id)'
-        );
-        $stmt->execute([
-            'uid'    => $usuarioId,
-            'pid'    => $planId,
-            'metodo' => $metodoPago,
-            'dato'   => $datoFiscal,
-            'llave'  => $llaveAes,
-        ]);
-        $stmt->closeCursor();
-
-        $pagoId = (int) $pdo->query('SELECT @pago_id')->fetchColumn();
+        $pagoId = Pago::procesarSuscripcion($pdo, $usuarioId, $planId, $metodoPago, $datoFiscal, $llaveAes);
         $_SESSION['plan_id'] = $planId;
 
         responder([

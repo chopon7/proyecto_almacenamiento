@@ -55,3 +55,45 @@ Este README será actualizado conforme avance el proyecto y se definan sus funci
 ## 📄 Licencia
 
 La información sobre licencia y condiciones de uso será agregada cuando corresponda.
+
+
+## 🗄️ Base de datos y permisos
+
+### Instalación
+1. Inicia XAMPP y enciende **Apache** y **MySQL**.
+2. Importa la base **como root** (phpMyAdmin → servidor → Importar → `api/sql/temu_drive.sql`), o en la terminal:
+   `/opt/lampp/bin/mysql -u root < api/sql/temu_drive.sql`
+   El script crea la base, las tablas, vistas, procedimientos, triggers, los datos de prueba **y el usuario `temu_app`**.
+3. Copia `api/config.ejemplo.php` como `api/config.php` y escribe la contraseña de `temu_app` y la llave `aes_key`.
+   La página **nunca** se conecta con `root`, solo con `temu_app`.
+4. Abre `http://localhost/proyecto_almacenamiento/`.
+
+### Usuarios de MySQL
+| Usuario | Para qué | Permisos |
+| :--- | :--- | :--- |
+| `root` | Solo para instalar (crea tablas, vistas, procedimientos y triggers) | Todos |
+| `temu_app` | Lo usa la página web (`api/config.php`) | `SELECT, INSERT, UPDATE, DELETE, EXECUTE` sobre `temu_drive` |
+
+### Prueba de comando DDL bloqueado
+Demuestra que el usuario de la aplicación **no puede** cambiar la estructura de la base:
+1. Ver sus permisos:
+   `/opt/lampp/bin/mysql -u temu_app -p temu_drive -e "SHOW GRANTS"`
+   → solo aparecen `SELECT, INSERT, UPDATE, DELETE, EXECUTE`.
+2. Correr la prueba (`--force` sigue después de cada error, así se ven todos):
+   `/opt/lampp/bin/mysql --force -u temu_app -p temu_drive < api/sql/prueba_permisos.sql`
+3. Resultado esperado:
+   - `CREATE TABLE` → `ERROR 1142 … CREATE command denied to user 'temu_app'`
+   - `ALTER TABLE` → `ERROR 1142 … ALTER command denied`
+   - `DROP TABLE` → `ERROR 1142 … DROP command denied`
+   - `SELECT COUNT(*) FROM planes` → sí funciona (permiso de lectura).
+
+La prueba usa una tabla que no existe (`prueba_ddl`), así que no cambia nada aunque se corra varias veces.
+
+### Estructura (MVC)
+- **Modelo** – `api/modelos/` (`Archivo`, `Usuario`, `Plan`, `Pago`): todas las consultas SQL, vistas y procedimientos. Bloqueada por URL con `.htaccess`.
+- **Controlador** – `api/*.php`: recibe la petición, revisa la sesión, valida y responde en JSON. No tiene SQL.
+- **Vista** – `index.html`, `pages/`, `css/` y `js/`: la interfaz; pide y manda datos con `fetch`.
+
+### Pruebas automáticas
+- `bash pruebas/probar_api.sh` – archivos, descargas, cuenta, usuarios, registro y pagos (44 casos).
+- `bash pruebas/probar_planes.sh` – CRUD de planes (30 casos).
