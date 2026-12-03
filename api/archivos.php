@@ -131,7 +131,7 @@ try {
 
         // CASO 2: CREAR UN NUEVO ARCHIVO O CARPETA (POST)
         case 'POST':
-$json = leerJson();
+            $json = leerJson();
 
             // SP 2: Compartir archivo por correo con otro usuario
             if (($_GET['accion'] ?? '') === 'compartir') {
@@ -161,7 +161,14 @@ $json = leerJson();
 
                 responder(['ok' => true, 'mensaje' => "Archivo compartido con $correoDestino."]);
             }
+            
+            if(isset($_FILES['archivo']){
+                $f = $_FILES['archivo'];
+                if($f['error'] !== UPLOAD_ERR_OK){
+                    responder(['error' => 'Error al subir el archivo.'], 422);
+                }
 
+            }
             // SP 1: Subir archivo validando límite de almacenamiento del plan (dispara Trigger INSERT)
             $datos = validarArchivo($json);
 
@@ -253,6 +260,39 @@ $json = leerJson();
             if (array_key_exists('compartido', $datos)) {
                 $campos[] = 'compartido = :compartido';
                 $params['compartido'] = (int) (bool) $datos['compartido'];
+            }
+            // guardar en otra carpeta (null = Mi unidad)
+            if (array_key_exists('carpeta_id', $datos)) {
+                $destino = ($datos['carpeta_id'] === null || $datos['carpeta_id'] === '') ? null : (int) $datos['carpeta_id'];
+
+                if ($destino !== null) {
+                    if ($destino === $id) {
+                        responder(['error' => 'Una carpeta no se puede guardar dentro de sí misma.'], 422);
+                    }
+                    $buscar = $pdo->prepare(
+                        "SELECT carpeta_id FROM archivos
+                         WHERE id = :cid AND usuario_id = :uid AND tipo = 'carpeta' AND en_papelera = 0"
+                    );
+                    $buscar->execute(['cid' => $destino, 'uid' => $usuarioId]);
+                    $fila = $buscar->fetch();
+                    if (!$fila) {
+                        responder(['error' => 'La carpeta de destino no existe o está en la papelera.'], 422);
+                    }
+                    // sube por las carpetas padre: si aparece la que se mueve, seria un ciclo
+                    $padre = $fila['carpeta_id'];
+                    while ($padre !== null) {
+                        if ((int) $padre === $id) {
+                            responder(['error' => 'No puedes guardar una carpeta dentro de una de sus subcarpetas.'], 422);
+                        }
+                        $buscar = $pdo->prepare('SELECT carpeta_id FROM archivos WHERE id = :cid');
+                        $buscar->execute(['cid' => $padre]);
+                        $padre = $buscar->fetchColumn();
+                        $padre = ($padre === false) ? null : $padre;
+                    }
+                }
+
+                $campos[] = 'carpeta_id = :carpeta_id';
+                $params['carpeta_id'] = $destino;
             }
 
             if (empty($campos)) {

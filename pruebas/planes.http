@@ -1,0 +1,180 @@
+# pruebas del crud de planes (api/planes.php)
+# extension "REST Client" de VS Code. XAMPP encendido.
+# orden: 1) visitante  2) usuario normal  3) admin
+# REST Client guarda la cookie de sesion: el login de cada bloque cambia quien pide.
+# para probar todo de una vez: bash pruebas/probar_planes.sh
+
+@host = http://localhost/proyecto_almacenamiento
+@api = {{host}}/api/planes.php
+
+###############################################################
+# 1. VISITANTE (sin sesion)
+###############################################################
+
+### cerrar sesion por si habia una abierta
+POST {{host}}/api/auth.php
+Content-Type: application/json
+
+{ "action": "logout" }
+
+### lista publica: solo planes visibles (espera 200)
+GET {{api}}
+
+### un plan (espera 200)
+GET {{api}}?id=1
+
+### plan que no existe (espera 404)
+GET {{api}}?id=9999
+
+### crear sin sesion (espera 401)
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "nosesion", "nombre": "Sin sesion", "precio_mensual": 1, "limite_gb": 1,
+  "descripcion": "No deberia crearse nunca.", "caracteristicas": "Ninguna en especial" }
+
+###############################################################
+# 2. USUARIO NORMAL (Jacobo)
+###############################################################
+
+### login como usuario normal
+POST {{host}}/api/auth.php
+Content-Type: application/json
+
+{ "action": "login", "correo": "jacobo@temudrive.com", "contrasenia": "Temu12345" }
+
+### crear como usuario normal (espera 403)
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "nopuede", "nombre": "No puede", "precio_mensual": 1, "limite_gb": 1,
+  "descripcion": "Un usuario normal no crea planes.", "caracteristicas": "Ninguna en especial" }
+
+### editar como usuario normal (espera 403)
+PATCH {{api}}?id=1
+Content-Type: application/json
+
+{ "nombre": "Hackeado" }
+
+### borrar como usuario normal (espera 403)
+DELETE {{api}}?id=1
+
+###############################################################
+# 3. ADMIN
+###############################################################
+
+### login como admin
+POST {{host}}/api/auth.php
+Content-Type: application/json
+
+{ "action": "login", "correo": "admin@temudrive.com", "contrasenia": "Admin12345" }
+
+### lista del admin: visibles y ocultos (espera 200)
+GET {{api}}
+
+### crear plan de prueba (espera 201) -> copia su "id" en @nuevo
+# @name crear
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "pruebacrud", "nombre": "Prueba CRUD", "precio_mensual": 7.5, "limite_gb": 15,
+  "descripcion": "Plan creado por las pruebas.", "caracteristicas": "Caracteristica uno\nCaracteristica dos",
+  "destacado": 1 }
+
+### id del plan recien creado
+@nuevo = {{crear.response.body.$.id}}
+
+### crear con la misma clave (espera 409)
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "pruebacrud", "nombre": "Repetido", "precio_mensual": 1, "limite_gb": 1,
+  "descripcion": "La clave ya existe.", "caracteristicas": "Ninguna en especial" }
+
+### clave con mayusculas y espacio (espera 422, campo clave)
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "Pro 2", "nombre": "Clave mala", "precio_mensual": 1, "limite_gb": 1,
+  "descripcion": "La clave no es valida.", "caracteristicas": "Ninguna en especial" }
+
+### precio 0 (espera 422, campo precio_mensual)
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "preciocero", "nombre": "Precio cero", "precio_mensual": 0, "limite_gb": 1,
+  "descripcion": "El precio no es valido.", "caracteristicas": "Ninguna en especial" }
+
+### espacio 0 (espera 422, campo limite_gb)
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "espaciocer", "nombre": "Espacio cero", "precio_mensual": 1, "limite_gb": 0,
+  "descripcion": "El espacio no es valido.", "caracteristicas": "Ninguna en especial" }
+
+### descripcion corta (espera 422, campo descripcion)
+POST {{api}}
+Content-Type: application/json
+
+{ "clave": "desccorta", "nombre": "Desc corta", "precio_mensual": 1, "limite_gb": 1,
+  "descripcion": "Corta", "caracteristicas": "Ninguna en especial" }
+
+### sin datos (espera 422)
+POST {{api}}
+Content-Type: application/json
+
+{}
+
+### editar nombre (espera 200)
+PATCH {{api}}?id={{nuevo}}
+Content-Type: application/json
+
+{ "nombre": "Prueba editada" }
+
+### quitar destacado (espera 200, "destacado": 0)
+PATCH {{api}}?id={{nuevo}}
+Content-Type: application/json
+
+{ "destacado": 0 }
+
+### ocultar del sitio (espera 200, "activo": 0)
+PATCH {{api}}?id={{nuevo}}
+Content-Type: application/json
+
+{ "activo": 0 }
+
+### editar sin campos (espera 400)
+PATCH {{api}}?id={{nuevo}}
+Content-Type: application/json
+
+{}
+
+### editar sin id (espera 400)
+PATCH {{api}}
+Content-Type: application/json
+
+{ "nombre": "Sin id" }
+
+### editar uno que no existe (espera 404)
+PATCH {{api}}?id=9999
+Content-Type: application/json
+
+{ "nombre": "No existe" }
+
+### borrar un plan que usan usuarios (espera 409)
+DELETE {{api}}?id=1
+
+### borrar sin id (espera 400)
+DELETE {{api}}
+
+### borrar el plan de prueba (espera 200)
+DELETE {{api}}?id={{nuevo}}
+
+### ya no existe (espera 404)
+GET {{api}}?id={{nuevo}}
+
+### metodo no permitido (espera 405)
+PUT {{api}}?id=1
+Content-Type: application/json
+
+{}

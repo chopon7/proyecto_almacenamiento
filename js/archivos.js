@@ -396,6 +396,7 @@ async function abrirMenuArchivo(archivo) {
     const botonesExtra = esPropio ? `
         <div style="display:grid;gap:0.5rem;margin-top:0.8rem;">
             ${!enPapelera ? '<button id="btn-swal-renombrar" type="button" class="button button--secondary">Renombrar</button>' : ''}
+            ${!enPapelera ? '<button id="btn-swal-mover" type="button" class="button button--secondary">Guardar en…</button>' : ''}
             ${!enPapelera ? '<button id="btn-swal-compartir" type="button" class="button button--secondary">Compartir con otro usuario</button>' : ''}
             ${!enPapelera && esCompartido ? '<button id="btn-swal-dejar-compartir" type="button" class="button button--secondary">Dejar de compartir</button>' : ''}
             ${enPapelera ? '<button id="btn-swal-restaurar" type="button" class="button button--primary">Restaurar de la papelera</button>' : ''}
@@ -415,6 +416,10 @@ async function abrirMenuArchivo(archivo) {
             document.getElementById("btn-swal-renombrar")?.addEventListener("click", () => {
                 Swal.close();
                 abrirModalRenombrar(archivo);
+            });
+            document.getElementById("btn-swal-mover")?.addEventListener("click", () => {
+                Swal.close();
+                abrirModalMover(archivo);
             });
             document.getElementById("btn-swal-compartir")?.addEventListener("click", () => {
                 Swal.close();
@@ -546,6 +551,81 @@ async function abrirModalCompartir(archivo) {
         Swal.fire({ ...SWAL_TEMA, icon: "success", title: "Compartido", text: res.mensaje, timer: 1600, showConfirmButton: false });
     } else {
         Swal.fire({ ...SWAL_TEMA, icon: "error", title: "No se pudo compartir", text: res.error });
+    }
+}
+
+// true si "posibleHijo" esta dentro de la carpeta "idCarpeta" (a cualquier nivel)
+function estaDentroDe(posibleHijo, idCarpeta) {
+    return obtenerRutaCarpetas(Number(posibleHijo.id)).some((c) => Number(c.id) === Number(idCarpeta));
+}
+
+// guardar en otra carpeta: muestra las carpetas propias con su ruta
+async function abrirModalMover(archivo) {
+    const actual = archivo.carpeta_id === null ? "" : String(archivo.carpeta_id);
+    const esCarpeta = archivo.tipo === "carpeta";
+
+    // no se ofrece la misma carpeta ni sus subcarpetas (seria un ciclo)
+    const carpetas = todosLosArchivos.filter((c) =>
+        c.tipo === "carpeta" &&
+        !c._recibido &&
+        !Number(c.en_papelera) &&
+        !(esCarpeta && (Number(c.id) === Number(archivo.id) || estaDentroDe(c, archivo.id)))
+    );
+
+    // las opciones se arman con el DOM para no meter html de los nombres
+    const select = document.createElement("select");
+    select.id = "swal-mover";
+    select.className = "swal2-select";
+    select.append(new Option("Mi unidad", ""));
+    carpetas.forEach((c) => {
+        const ruta = obtenerRutaCarpetas(Number(c.id)).map((r) => r.nombre).join(" › ");
+        select.append(new Option(`Mi unidad › ${ruta}`, String(c.id)));
+    });
+    select.value = actual;
+
+    const contenido = document.createElement("div");
+    contenido.className = "swal-form";
+    const campo = document.createElement("div");
+    campo.className = "campo";
+    const etiqueta = document.createElement("label");
+    etiqueta.htmlFor = "swal-mover";
+    etiqueta.textContent = "Carpeta de destino";
+    campo.append(etiqueta, select);
+    contenido.append(campo);
+
+    const { value: destino } = await Swal.fire({
+        ...SWAL_TEMA,
+        titleText: `Guardar "${archivo.nombre}" en…`,
+        html: contenido,
+        showCancelButton: true,
+        confirmButtonText: "Guardar aquí",
+        cancelButtonText: "Cancelar",
+        preConfirm: () => {
+            if (select.value === actual) {
+                Swal.showValidationMessage("Ya está en esa carpeta. Elige otra.");
+                return false;
+            }
+            return select.value;
+        },
+    });
+
+    if (destino === undefined) return;
+
+    try {
+        const resp = await fetch(`${URL_API}?id=${archivo.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ carpeta_id: destino === "" ? null : Number(destino) }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "No se pudo guardar en esa carpeta.");
+
+        Object.assign(archivo, data);
+        renderizarArchivos();
+        const nombreDestino = destino === "" ? "Mi unidad" : select.selectedOptions[0].textContent;
+        Swal.fire({ ...SWAL_TEMA, icon: "success", titleText: "Guardado", text: `Ahora está en ${nombreDestino}.`, timer: 1600, showConfirmButton: false });
+    } catch (error) {
+        Swal.fire({ ...SWAL_TEMA, icon: "error", titleText: "No se pudo mover", text: error.message });
     }
 }
 
