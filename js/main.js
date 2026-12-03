@@ -325,24 +325,7 @@ if (form) {
         localStorage.setItem(clave, JSON.stringify(valor));
     }
 
-    // MODO CLARO / OSCURO
-    function sincronizarAriaTema() {
-        const esClaro = document.documentElement.classList.contains("claro");
-        botonTema?.setAttribute("aria-expanded", String(esClaro));
-    }
 
-    // Aplica el tema claro si el usuario lo había dejado seleccionado antes
-    if (leerJSON(CLAVE_TEMA, "oscuro") === "claro") {
-        document.documentElement.classList.add("claro");
-    }
-    sincronizarAriaTema();
-
-    // Alterna entre modo claro y oscuro al hacer clic y guarda la preferencia
-    botonTema?.addEventListener("click", () => {
-        const esClaro = document.documentElement.classList.toggle("claro");
-        guardarJSON(CLAVE_TEMA, esClaro ? "claro" : "oscuro");
-        sincronizarAriaTema();
-    });
 
     // MENÚ DESPLEGABLE DE LA CUENTA
     botonCuenta?.addEventListener("click", (e) => {

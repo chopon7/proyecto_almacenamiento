@@ -167,7 +167,9 @@ try {
             if ($id === null) {
                 responder(['error' => 'Falta el id'], 400);
             }
-            [$nombre, $tipo] = validarArchivo(leerJson());
+            $datos = validarArchivo(leerJson());
+            $nombre = $datos['nombre'];
+            $tipo = $datos['tipo'];
 
             // Revisa que el archivo exista y pertenezca al usuario conectado
             $existe = $pdo->prepare('SELECT id FROM archivos WHERE id = :id AND usuario_id = :usuario');

@@ -38,6 +38,7 @@
         <ul class="admin__lista">
             <li><a class="admin__link" href="index.html">Resumen</a></li>
             <li><a class="admin__link admin__link--actual" href="usuarios.html" aria-current="page">Usuarios</a></li>
+            <li><a class="admin__link" href="planes.html">Planes</a></li>
         </ul>
     </nav>
 
@@ -98,7 +99,8 @@
         <form class="dialogo__form" id="form-crear" novalidate>
             <div class="campo">
                 <label for="crear-nombre">Nombre de usuario</label>
-                <input type="text" id="crear-nombre" name="nombre_usuario" minlength="3" maxlength="50" autocomplete="off" required>
+                <input type="text" id="crear-nombre" name="nombre_usuario" minlength="3" maxlength="50"
+                    autocomplete="off" required>
             </div>
             <div class="campo">
                 <label for="crear-correo">Correo</label>
@@ -106,7 +108,8 @@
             </div>
             <div class="campo">
                 <label for="crear-contrasenia">Contraseña (mínimo 8 caracteres)</label>
-                <input type="password" id="crear-contrasenia" name="contrasenia" minlength="8" autocomplete="new-password" required>
+                <input type="password" id="crear-contrasenia" name="contrasenia" minlength="8"
+                    autocomplete="new-password" required>
             </div>
             <div class="campo">
                 <label for="crear-plan">Plan</label>
@@ -121,7 +124,8 @@
             </div>
             <p class="mensaje" role="alert"></p>
             <div class="dialogo__botones">
-                <button class="button button--secondary" type="button" popovertarget="dialogo-crear" popovertargetaction="hide">Cancelar</button>
+                <button class="button button--secondary" type="button" popovertarget="dialogo-crear"
+                    popovertargetaction="hide">Cancelar</button>
                 <button class="button button--primary" type="submit">Crear usuario</button>
             </div>
         </form>
@@ -131,17 +135,26 @@
     <dialog class="dialogo" id="dialogo-ver" popover aria-labelledby="dialogo-ver-titulo">
         <h2 class="dialogo__titulo" id="dialogo-ver-titulo">Datos del usuario</h2>
         <dl class="dialogo__datos">
-            <dt>ID</dt>                <dd data-campo="id"></dd>
-            <dt>Nombre de usuario</dt> <dd data-campo="nombre"></dd>
-            <dt>Correo</dt>            <dd data-campo="correo"></dd>
-            <dt>Rol</dt>               <dd data-campo="rol"></dd>
-            <dt>Plan</dt>              <dd data-campo="plan"></dd>
-            <dt>Estado</dt>            <dd data-campo="estado"></dd>
-            <dt>Espacio usado</dt>     <dd data-campo="espacio"></dd>
-            <dt>Fecha de registro</dt> <dd data-campo="fecha"></dd>
+            <dt>ID</dt>
+            <dd data-campo="id"></dd>
+            <dt>Nombre de usuario</dt>
+            <dd data-campo="nombre"></dd>
+            <dt>Correo</dt>
+            <dd data-campo="correo"></dd>
+            <dt>Rol</dt>
+            <dd data-campo="rol"></dd>
+            <dt>Plan</dt>
+            <dd data-campo="plan"></dd>
+            <dt>Estado</dt>
+            <dd data-campo="estado"></dd>
+            <dt>Espacio usado</dt>
+            <dd data-campo="espacio"></dd>
+            <dt>Fecha de registro</dt>
+            <dd data-campo="fecha"></dd>
         </dl>
         <div class="dialogo__botones">
-            <button class="button button--secondary" type="button" popovertarget="dialogo-ver" popovertargetaction="hide">Cerrar</button>
+            <button class="button button--secondary" type="button" popovertarget="dialogo-ver"
+                popovertargetaction="hide">Cerrar</button>
             <button class="button button--primary" type="button" id="ver-editar">Editar</button>
         </div>
     </dialog>
@@ -152,7 +165,8 @@
         <form class="dialogo__form" id="form-editar" novalidate>
             <div class="campo">
                 <label for="editar-nombre">Nombre de usuario</label>
-                <input type="text" id="editar-nombre" name="nombre_usuario" minlength="3" maxlength="50" autocomplete="off" required>
+                <input type="text" id="editar-nombre" name="nombre_usuario" minlength="3" maxlength="50"
+                    autocomplete="off" required>
             </div>
             <div class="campo">
                 <label for="editar-correo">Correo</label>
@@ -179,19 +193,23 @@
             <p class="mensaje" id="editar-nota" hidden>Es tu cuenta: no puedes cambiar tu propio rol ni suspenderte.</p>
             <p class="mensaje" role="alert"></p>
             <div class="dialogo__botones">
-                <button class="button button--secondary" type="button" popovertarget="dialogo-editar" popovertargetaction="hide">Cancelar</button>
+                <button class="button button--secondary" type="button" popovertarget="dialogo-editar"
+                    popovertargetaction="hide">Cancelar</button>
                 <button class="button button--primary" type="submit">Guardar cambios</button>
             </div>
         </form>
     </dialog>
 
     <!-- eliminar -->
-    <dialog class="dialogo dialogo--peligro" id="dialogo-eliminar" popover aria-labelledby="dialogo-eliminar-titulo" aria-describedby="dialogo-eliminar-texto">
+    <dialog class="dialogo dialogo--peligro" id="dialogo-eliminar" popover aria-labelledby="dialogo-eliminar-titulo"
+        aria-describedby="dialogo-eliminar-texto">
         <h2 class="dialogo__titulo" id="dialogo-eliminar-titulo">¿Eliminar usuario?</h2>
-        <p id="dialogo-eliminar-texto">Se borrará la cuenta <strong id="eliminar-correo"></strong> y todos sus archivos. Esta acción no se puede deshacer.</p>
+        <p id="dialogo-eliminar-texto">Se borrará la cuenta <strong id="eliminar-correo"></strong> y todos sus archivos.
+            Esta acción no se puede deshacer.</p>
         <p class="mensaje" role="alert"></p>
         <div class="dialogo__botones">
-            <button class="button button--secondary" type="button" popovertarget="dialogo-eliminar" popovertargetaction="hide">Cancelar</button>
+            <button class="button button--secondary" type="button" popovertarget="dialogo-eliminar"
+                popovertargetaction="hide">Cancelar</button>
             <button class="button button--peligro" type="button" id="confirmar-eliminar">Sí, eliminar</button>
         </div>
     </dialog>

@@ -90,6 +90,7 @@ sincronizarAriaTema();
 botonTema?.addEventListener("click", () => {
     guardarTema(document.documentElement.classList.contains("claro") ? "oscuro" : "claro");
     sincronizarAriaTema();
+    renderizarArchivos(); // Para que los íconos de los archivos cambien según el tema
 });
 
 // MENÚ DE CUENTA DE USUARIO
@@ -342,7 +343,12 @@ async function abrirMenuArchivo(archivo) {
 
 // DIBUJADO DE TARJETAS EN PANTALLA
 function crearTarjeta(archivo) {
-    const icono = "../assets/icons/icon_format/" + (ICONOS[archivo.tipo] ?? ICONOS.documento);
+    let icono = "../assets/icons/icon_format/";
+    if (document.documentElement.classList.contains("claro")) {
+        icono += (ICONOS[archivo.tipo] ?? ICONOS.documento).replace(".webp", "_claro.webp");
+    } else {
+        icono += (ICONOS[archivo.tipo] ?? ICONOS.documento);
+    }
     const esDestacado = Boolean(Number(archivo.destacado));
 
     const tarjeta = document.createElement("article");

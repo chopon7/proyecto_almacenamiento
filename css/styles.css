@@ -6,8 +6,7 @@
    1. Contenedor y fondo con parallax
    2. Portada (hero)
    3. Imagen lateral
-   4. Resumen de planes (#planes-resumen, lo llena B)
-   5. Movimiento reducido y responsive
+   4. Movimiento reducido y responsive
 */
 
 /* 1. Contenedor y fondo */
@@ -101,55 +100,8 @@
     height: auto;
 }
 
-/* 4. Resumen de planes */
-.planes-resumen {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--margen-small);
-    width: min(100%, 70rem);
-    padding: var(--margen-base);
-    background-color: var(--color-superficie);
-    border: 0.1rem solid var(--color-borde-suave);
-    border-radius: var(--boton-radio-grande);
-}
 
-.planes-resumen__titulo {
-    margin-bottom: 0;
-}
-
-.planes-resumen__texto {
-    color: var(--color-texto-secundario);
-}
-
-/* B pone aquí una tarjeta por plan */
-.planes-resumen__lista {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--margen-small);
-    width: 100%;
-}
-
-.planes-resumen__lista:empty {
-    display: none;
-}
-
-.planes-resumen__enlace {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--boton-tactil-min);
-    color: var(--color-acento);
-    font-family: var(--fuente-principal);
-    text-underline-offset: 0.2em;
-}
-
-@media (hover: hover) {
-    .planes-resumen__enlace:hover {
-        color: var(--color-acento-hover);
-    }
-}
-
-/* 5. Movimiento reducido: el fondo deja de moverse (lo demás ya lo hace base.css) */
+/* 4. Movimiento reducido: el fondo deja de moverse (lo demás ya lo hace base.css) */
 @media (prefers-reduced-motion: reduce) {
     .main--inicio::before {
         background-attachment: scroll;
