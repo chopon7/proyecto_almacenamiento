@@ -16,7 +16,7 @@ const tablaVacia = document.querySelector("#tabla-vacia");
 
 const formFiltros = document.querySelector("#filtros");
 const inputBuscar = document.querySelector("#buscar-plan");
-const selectFiltroPlan = document.querySelector("#filtro-plan");
+const selectFiltroEstado = document.querySelector("#filtro-estado");
 
 const dialogoCrear = document.querySelector("#dialogo-crear");
 const formCrear = document.querySelector("#form-crear");
@@ -57,15 +57,6 @@ function avisoExito(texto) {
     Swal.fire({ toast: true, position: "top-end", icon: "success", title: texto, timer: 2500, showConfirmButton: false });
 }
 
-function llenarPlanes(select, conTodos = false) {
-    select.replaceChildren();
-    if (conTodos) select.append(new Option("Todos los planes", ""));
-    planes.forEach((p) => {
-        const texto = conTodos ? p.nombre : `${p.nombre} · ${p.limite_gb} GB`;
-        select.append(new Option(texto, p.id));
-    });
-}
-
 // pone en rojo el campo que rechazo el servidor
 function marcarCampo(form, campo) {
     form.querySelectorAll(".invalido").forEach((c) => c.classList.remove("invalido"));
@@ -79,8 +70,7 @@ function marcarCampo(form, campo) {
 async function cargarDatos() {
     mostrarEstado("Cargando planes…");
     try {
-        [planes] = await Promise.all([pedir(`${API_PLANES}`)]);
-        llenarPlanes(selectFiltroPlan, true);
+        planes = await pedir(API_PLANES);
         renderizar();
     } catch (error) {
         mostrarEstado(`No se pudieron cargar los planes. ${error.message}`, true);
@@ -89,13 +79,17 @@ async function cargarDatos() {
 
 function planesFiltrados() {
     const texto = inputBuscar.value.trim().toLowerCase();
-    const plan = selectFiltroPlan.value;
+    const estado = selectFiltroEstado.value;
 
     return planes.filter((p) => {
         const coincideTexto =
-            texto === "" || p.nombre.toLowerCase().includes(texto) || p.descripcion.toLowerCase().includes(texto);
-        const coincidePlan = plan === "" || String(p.id) === plan;
-        return coincideTexto && coincidePlan;
+            texto === "" || p.nombre.toLowerCase().includes(texto) || p.clave.toLowerCase().includes(texto);
+        const coincideEstado =
+            estado === "" ||
+            (estado === "visible" && estaActivo(p)) ||
+            (estado === "oculto" && !estaActivo(p)) ||
+            (estado === "destacado" && Number(p.destacado) === 1);
+        return coincideTexto && coincideEstado;
     });
 }
 
@@ -140,7 +134,7 @@ inputBuscar.addEventListener("input", () => {
     clearTimeout(temporizadorBusqueda);
     temporizadorBusqueda = setTimeout(renderizar, 300);
 });
-selectFiltroPlan.addEventListener("change", renderizar);
+selectFiltroEstado.addEventListener("change", renderizar);
 formFiltros.addEventListener("reset", () => setTimeout(renderizar)); // el reset limpia despues del evento
 formFiltros.addEventListener("submit", (e) => e.preventDefault());
 

@@ -44,6 +44,12 @@ function validarPlan(PDO $pdo, array $d, bool $parcial, ?int $idActual = null): 
         if (mb_strlen($clave) < 3 || mb_strlen($clave) > 10 || !preg_match('/^[a-z]{3,20}$/', $clave)) {
             responder(['error' => 'La clave debe tener de 3 a 10 letras minúsculas, sin espacios, números ni acentos (ej. "pro").', 'campo' => 'clave'], 422);
         }
+        // la clave es unica (sin contar el mismo plan al editar)
+        $stmt = $pdo->prepare('SELECT id FROM planes WHERE clave = :clave AND id <> :id LIMIT 1');
+        $stmt->execute(['clave' => $clave, 'id' => $idActual ?? 0]);
+        if ($stmt->fetch()) {
+            responder(['error' => 'Ya existe un plan con esa clave. Elige otra.', 'campo' => 'clave'], 409);
+        }
         $datos['clave'] = $clave;
     }
 

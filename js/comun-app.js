@@ -88,7 +88,7 @@ function ponerNombre(nombre) {
 }
 
 // barra de almacenamiento del menu lateral (main.html) con los datos reales
-function pintarAlmacenamiento(cuenta) {
+export function pintarAlmacenamiento(cuenta) {
     const barra = document.querySelector(".sidebar__barra");
     if (!barra) return;
     const limite = cuenta.limite_gb * 1024 ** 3;

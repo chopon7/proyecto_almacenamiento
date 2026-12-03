@@ -129,10 +129,20 @@ try {
                 }
             }
 
+            // nombres en disco antes de borrar las filas
+            $enDisco = $pdo->prepare('SELECT nombre_guardado FROM archivos WHERE usuario_id = :id AND nombre_guardado IS NOT NULL');
+            $enDisco->execute(['id' => $miId]);
+            $nombresDisco = $enDisco->fetchAll(PDO::FETCH_COLUMN);
+
             $pdo->beginTransaction();
             $pdo->prepare('DELETE FROM archivos WHERE usuario_id = :id')->execute(['id' => $miId]);
             $pdo->prepare('DELETE FROM usuarios WHERE id = :id')->execute(['id' => $miId]);
             $pdo->commit();
+
+            // ya borradas las filas, se borran los archivos reales
+            foreach ($nombresDisco as $guardado) {
+                @unlink(CARPETA_ARCHIVOS . '/' . basename($guardado));
+            }
 
             // cierra la sesion por completo
             $_SESSION = [];

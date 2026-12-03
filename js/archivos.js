@@ -1,4 +1,5 @@
 const URL_API = "../api/archivos.php";
+const TAMANO_MAXIMO = 10 * 1024 * 1024;
 
 // CONEXIÓN CON LOS ELEMENTOS VISUALES DE LA PÁGINA 
 const marco = document.querySelector(".archivos"); // Zona donde aparecen las tarjetas de archivos
@@ -56,6 +57,13 @@ const SWAL_TEMA = {
     },
     buttonsStyling: false,
 };
+
+// convierte texto en html seguro (nombres de archivos y usuarios los escribe la gente)
+function escaparHtml(texto) {
+    const div = document.createElement("div");
+    div.textContent = String(texto ?? "");
+    return div.innerHTML.replace(/"/g, "&quot;");
+}
 
 // MEMORIA TEMPORAL DE LA APLICACIÓN
 let todosLosArchivos = []; // Lista completa con todos los archivos traídos del servidor
@@ -231,12 +239,22 @@ botonBuscar?.addEventListener("click", ejecutarBusqueda);
 
 // Controla los clics en el menú lateral izquierdo
 botonesVistaSidebar.forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
         const vista = btn.dataset.vista || "mi-unidad";
 
-        // Si tocó el botón de agregar, abre la ventana para crear un archivo y detiene el resto
+        // "+ Nuevo": primero pregunta si es un archivo o una carpeta
         if (vista === "agregar-archivo") {
-            abrirModalNuevo();
+            const { isConfirmed, isDenied } = await Swal.fire({
+                ...SWAL_TEMA,
+                title: "¿Qué quieres agregar?",
+                showDenyButton: true,
+                showCancelButton: true,
+                confirmButtonText: "Subir archivos",
+                denyButtonText: "Nueva carpeta",
+                cancelButtonText: "Cancelar",
+            });
+            if (isConfirmed) abrirModalSubir();
+            else if (isDenied) abrirModalNuevo();
             return;
         }
 
@@ -394,9 +412,20 @@ async function abrirMenuArchivo(archivo) {
     const esCompartido = Boolean(Number(archivo.compartido));
     const esPropio = !archivo._recibido;
 
+    // descargar: archivos (no carpetas) fuera de la papelera, propios o compartidos
+    const sePuedeBajar = archivo.tipo !== "carpeta" && !enPapelera;
+    const sePuedeVer = sePuedeBajar && (archivo.tipo === "imagen" || archivo.mime === "application/pdf");
+    const botonesDescarga = sePuedeBajar ? `
+        <div style="display:flex;gap:0.5rem;justify-content:center;margin-top:0.8rem;">
+            <button id="btn-swal-descargar" type="button" class="button button--primary">Descargar</button>
+            ${sePuedeVer ? '<button id="btn-swal-ver" type="button" class="button button--secondary">Ver</button>' : ''}
+        </div>
+    ` : '';
+
     const botonesExtra = esPropio ? `
         <div style="display:grid;gap:0.5rem;margin-top:0.8rem;">
             ${!enPapelera ? '<button id="btn-swal-renombrar" type="button" class="button button--secondary">Renombrar</button>' : ''}
+            ${!enPapelera ? '<button id="btn-swal-mover" type="button" class="button button--secondary">Guardar en…</button>' : ''}
             ${!enPapelera ? '<button id="btn-swal-compartir" type="button" class="button button--secondary">Compartir con otro usuario</button>' : ''}
             ${!enPapelera && esCompartido ? '<button id="btn-swal-dejar-compartir" type="button" class="button button--secondary">Dejar de compartir</button>' : ''}
             ${enPapelera ? '<button id="btn-swal-restaurar" type="button" class="button button--primary">Restaurar de la papelera</button>' : ''}
@@ -405,17 +434,24 @@ async function abrirMenuArchivo(archivo) {
 
     const { value: accion } = await Swal.fire({
         ...SWAL_TEMA,
-        title: archivo.nombre,
+        titleText: archivo.nombre, // titleText: el nombre se muestra como texto, nunca como html
         html: `
             <p style="font-size:0.9rem;margin:0;">
-                Propietario: <strong>${archivo.propietario ?? "Tú"}</strong> · Tipo: <strong>${archivo.tipo}</strong> · Tamaño: <strong>${formatearTamano(archivo.tamano)}</strong>
+                Propietario: <strong>${escaparHtml(archivo.propietario ?? "Tú")}</strong> · Tipo: <strong>${escaparHtml(archivo.tipo)}</strong> · Tamaño: <strong>${formatearTamano(archivo.tamano)}</strong>
             </p>
+            ${botonesDescarga}
             ${botonesExtra}
         `,
         didOpen: () => {
+            document.getElementById("btn-swal-descargar")?.addEventListener("click", () => descargarArchivo(archivo, false));
+            document.getElementById("btn-swal-ver")?.addEventListener("click", () => descargarArchivo(archivo, true));
             document.getElementById("btn-swal-renombrar")?.addEventListener("click", () => {
                 Swal.close();
                 abrirModalRenombrar(archivo);
+            });
+            document.getElementById("btn-swal-mover")?.addEventListener("click", () => {
+                Swal.close();
+                abrirModalMover(archivo);
             });
             document.getElementById("btn-swal-compartir")?.addEventListener("click", () => {
                 Swal.close();
@@ -450,15 +486,53 @@ async function abrirMenuArchivo(archivo) {
         await actualizarEstadoArchivo(archivo, { destacado: esDestacado ? 0 : 1 });
     } else if (accion === false) {
         if (enPapelera) {
+            // borrar para siempre: se pregunta antes porque no se puede deshacer
+            const { isConfirmed } = await Swal.fire({
+                ...SWAL_TEMA,
+                customClass: { ...SWAL_TEMA.customClass, confirmButton: "button button--peligro" },
+                icon: "warning",
+                titleText: `¿Eliminar "${archivo.nombre}" para siempre?`,
+                text: "Esta acción no se puede deshacer.",
+                showCancelButton: true,
+                confirmButtonText: "Sí, eliminar",
+                cancelButtonText: "Cancelar",
+                reverseButtons: true,
+            });
+            if (!isConfirmed) return;
+
             // Dispara DELETE en archivos.php -> trg_archivos_after_delete
-            const resp = await fetch(`${URL_API}?id=${archivo.id}`, { method: "DELETE" });
-            if (resp.ok) {
+            try {
+                const resp = await fetch(`${URL_API}?id=${archivo.id}`, { method: "DELETE" });
+                if (!resp.ok) {
+                    const data = await resp.json().catch(() => ({}));
+                    throw new Error(data.error || "No se pudo eliminar. Inténtalo de nuevo.");
+                }
                 todosLosArchivos = todosLosArchivos.filter((a) => a.id !== archivo.id);
                 renderizarArchivos();
+                window.dispatchEvent(new Event("almacenamiento-cambio"));
+                Swal.fire({ ...SWAL_TEMA, icon: "success", title: "Eliminado", timer: 1400, showConfirmButton: false });
+            } catch (error) {
+                Swal.fire({ ...SWAL_TEMA, icon: "error", title: "No se pudo eliminar", text: error.message, confirmButtonText: "Aceptar" });
             }
         } else {
             await actualizarEstadoArchivo(archivo, { en_papelera: 1 });
         }
+    }
+}
+
+// revisa con HEAD que se pueda bajar; asi un error sale como mensaje y no como pagina en blanco
+async function descargarArchivo(archivo, ver) {
+    const url = `../api/descargar.php?id=${archivo.id}${ver ? "&ver=1" : ""}`;
+    try {
+        const resp = await fetch(url, { method: "HEAD" });
+        if (!resp.ok) {
+            throw new Error(resp.status === 404 ? "Este archivo ya no está disponible." : "Inténtalo de nuevo más tarde.");
+        }
+        Swal.close();
+        if (ver) window.open(url, "_blank", "noopener");
+        else location.href = url; // el navegador baja el archivo y la pagina se queda igual
+    } catch (error) {
+        Swal.fire({ ...SWAL_TEMA, icon: "error", title: "No se pudo descargar", text: error.message, confirmButtonText: "Aceptar" });
     }
 }
 
@@ -501,7 +575,7 @@ async function abrirModalRenombrar(archivo) {
 async function abrirModalCompartir(archivo) {
     const { value: datos } = await Swal.fire({
         ...SWAL_TEMA,
-        title: `Compartir "${archivo.nombre}"`,
+        titleText: `Compartir "${archivo.nombre}"`,
         width: "32rem",
         html: `
             <div class="swal-form">
@@ -550,6 +624,81 @@ async function abrirModalCompartir(archivo) {
     }
 }
 
+// true si "posibleHijo" esta dentro de la carpeta "idCarpeta" (a cualquier nivel)
+function estaDentroDe(posibleHijo, idCarpeta) {
+    return obtenerRutaCarpetas(Number(posibleHijo.id)).some((c) => Number(c.id) === Number(idCarpeta));
+}
+
+// guardar en otra carpeta: muestra las carpetas propias con su ruta
+async function abrirModalMover(archivo) {
+    const actual = archivo.carpeta_id === null ? "" : String(archivo.carpeta_id);
+    const esCarpeta = archivo.tipo === "carpeta";
+
+    // no se ofrece la misma carpeta ni sus subcarpetas (seria un ciclo)
+    const carpetas = todosLosArchivos.filter((c) =>
+        c.tipo === "carpeta" &&
+        !c._recibido &&
+        !Number(c.en_papelera) &&
+        !(esCarpeta && (Number(c.id) === Number(archivo.id) || estaDentroDe(c, archivo.id)))
+    );
+
+    // las opciones se arman con el DOM para no meter html de los nombres
+    const select = document.createElement("select");
+    select.id = "swal-mover";
+    select.className = "swal2-select";
+    select.append(new Option("Mi unidad", ""));
+    carpetas.forEach((c) => {
+        const ruta = obtenerRutaCarpetas(Number(c.id)).map((r) => r.nombre).join(" › ");
+        select.append(new Option(`Mi unidad › ${ruta}`, String(c.id)));
+    });
+    select.value = actual;
+
+    const contenido = document.createElement("div");
+    contenido.className = "swal-form";
+    const campo = document.createElement("div");
+    campo.className = "campo";
+    const etiqueta = document.createElement("label");
+    etiqueta.htmlFor = "swal-mover";
+    etiqueta.textContent = "Carpeta de destino";
+    campo.append(etiqueta, select);
+    contenido.append(campo);
+
+    const { value: destino } = await Swal.fire({
+        ...SWAL_TEMA,
+        titleText: `Guardar "${archivo.nombre}" en…`,
+        html: contenido,
+        showCancelButton: true,
+        confirmButtonText: "Guardar aquí",
+        cancelButtonText: "Cancelar",
+        preConfirm: () => {
+            if (select.value === actual) {
+                Swal.showValidationMessage("Ya está en esa carpeta. Elige otra.");
+                return false;
+            }
+            return select.value;
+        },
+    });
+
+    if (destino === undefined) return;
+
+    try {
+        const resp = await fetch(`${URL_API}?id=${archivo.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ carpeta_id: destino === "" ? null : Number(destino) }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "No se pudo guardar en esa carpeta.");
+
+        Object.assign(archivo, data);
+        renderizarArchivos();
+        const nombreDestino = destino === "" ? "Mi unidad" : select.selectedOptions[0].textContent;
+        Swal.fire({ ...SWAL_TEMA, icon: "success", titleText: "Guardado", text: `Ahora está en ${nombreDestino}.`, timer: 1600, showConfirmButton: false });
+    } catch (error) {
+        Swal.fire({ ...SWAL_TEMA, icon: "error", titleText: "No se pudo mover", text: error.message });
+    }
+}
+
 // DIBUJADO DE TARJETAS EN PANTALLA
 function crearTarjeta(archivo) {
     let icono = "../assets/icons/icon_format/";
@@ -574,7 +723,7 @@ function crearTarjeta(archivo) {
             <img class="icono" src="${icono}" alt="" width="100" height="100">
         </div>
         <p class="archivo__pie">
-            <span>${archivo.propietario ?? "Tú"} · ${formatearFecha(archivo.fecha)}</span>
+            <span>${escaparHtml(archivo.propietario ?? "Tú")} · ${formatearFecha(archivo.fecha)}</span>
             ${esDestacado ? '<span class="estrella" aria-label="Destacado">★</span>' : ""}
         </p>`;
 
@@ -614,7 +763,7 @@ function crearTarjeta(archivo) {
         Swal.fire({
             ...SWAL_TEMA,
             icon: "info",
-            title: archivo.nombre,
+            titleText: archivo.nombre,
             text: `Propietario: ${archivo.propietario ?? "Tú"} | Tipo: ${archivo.tipo} | Tamaño: ${formatearTamano(archivo.tamano)} | Fecha: ${formatearFecha(archivo.fecha)}`,
             confirmButtonText: "Aceptar",
         });
@@ -633,7 +782,7 @@ function renderizarArchivos() {
     if (botonVaciarPapelera) {
         botonVaciarPapelera.hidden = !(vistaActual === "papelera" && totalEnPapelera > 0);
     }
-    
+
     // Muestra u oculta el botón de "Limpiar filtros" según sea necesario
     botonesLimpiar.forEach((btn) => {
         if (!btn.classList.contains("estado-vacio__boton")) {
@@ -719,13 +868,13 @@ async function abrirModalNuevo() {
     );
 
     const opcionesCarpetas = carpetasDisponibles
-        .map((c) => `<option value="${c.id}" ${Number(c.id) === carpetaActualId ? "selected" : ""}>${c.nombre}</option>`)
+        .map((c) => `<option value="${c.id}" ${Number(c.id) === carpetaActualId ? "selected" : ""}>${escaparHtml(c.nombre)}</option>`)
         .join("");
 
     // Muestra la ventana con el formulario
     const { value: formValues } = await Swal.fire({
         ...SWAL_TEMA,
-        title: "Nuevo elemento",
+        title: "Nueva carpeta",
         width: "520px",
         html: `
             <div style="display:flex;flex-direction:column;gap:0.65rem;text-align:left;font-size:0.9rem;">
@@ -735,49 +884,15 @@ async function abrirModalNuevo() {
                 </label>
 
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+                    
                     <label>
-                        Tipo *
-                        <select id="swal-tipo" class="swal2-select" style="margin:0.25rem 0 0;width:100%;box-sizing:border-box;">
-                            <option value="documento">Documento</option>
-                            <option value="carpeta">Carpeta</option>
-                            <option value="imagen">Imagen</option>
-                            <option value="audio">Audio</option>
-                            <option value="video">Video</option>
-                            <option value="datos">Datos</option>
-                            <option value="comprimido">Comprimido</option>
-                            <option value="web">Web</option>
-                            <option value="ejecutable">Ejecutable</option>
-                            <option value="sistema">Sistema</option>
-                            <option value="otro">Otro</option>
-                        </select>
-                    </label>
-
-                    <label>
-                        Ubicación (Carpeta)
+                        Ubicación
                         <select id="swal-carpeta" class="swal2-select" style="margin:0.25rem 0 0;width:100%;box-sizing:border-box;">
                             <option value="">Mi unidad (Raíz)</option>
                             ${opcionesCarpetas}
                         </select>
                     </label>
                 </div>
-
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
-                    <label>
-                        Tipo MIME
-                        <input id="swal-mime" class="swal2-input" style="margin:0.25rem 0 0;width:100%;box-sizing:border-box;" placeholder="Ej. application/pdf">
-                    </label>
-
-                    <label>
-                        Tamaño (bytes)
-                        <input id="swal-tamano" type="number" min="0" value="0" class="swal2-input" style="margin:0.25rem 0 0;width:100%;box-sizing:border-box;">
-                    </label>
-                </div>
-
-                <label>
-                    Nombre guardado en disco
-                    <input id="swal-guardado" maxlength="50" class="swal2-input" style="margin:0.25rem 0 0;width:100%;box-sizing:border-box;" placeholder="Ej. f8a9d2c1_proyecto.pdf">
-                </label>
-
                 <div style="display:flex;gap:1.5rem;margin-top:0.35rem;">
                     <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
                         <input id="swal-destacado" type="checkbox">
@@ -790,29 +905,6 @@ async function abrirModalNuevo() {
                 </div>
             </div>
         `,
-        // Se ejecuta apenas se abre la ventana para bloquear campos que no aplican a carpetas
-        didOpen: () => {
-            const selectTipo = document.getElementById("swal-tipo");
-            const inputMime = document.getElementById("swal-mime");
-            const inputTamano = document.getElementById("swal-tamano");
-            const inputGuardado = document.getElementById("swal-guardado");
-
-            const alternarCamposArchivo = () => {
-                const esCarpeta = selectTipo.value === "carpeta";
-                inputMime.disabled = esCarpeta;
-                inputTamano.disabled = esCarpeta;
-                inputGuardado.disabled = esCarpeta;
-
-                if (esCarpeta) {
-                    inputMime.value = "";
-                    inputTamano.value = "0";
-                    inputGuardado.value = "";
-                }
-            };
-
-            selectTipo.addEventListener("change", alternarCamposArchivo);
-            alternarCamposArchivo();
-        },
         focusConfirm: false,
         showCancelButton: true,
         confirmButtonText: "Guardar",
@@ -820,13 +912,9 @@ async function abrirModalNuevo() {
         // Revisa que los datos escritos sean válidos antes de enviarlos
         preConfirm: () => {
             const nombre = document.getElementById("swal-nombre").value.trim();
-            const tipo = document.getElementById("swal-tipo").value;
-            const carpetaRaw = document.getElementById("swal-carpeta").value;
-            const mime = document.getElementById("swal-mime").value.trim();
-            const tamano = Number(document.getElementById("swal-tamano").value);
-            const nombre_guardado = document.getElementById("swal-guardado").value.trim();
             const destacado = document.getElementById("swal-destacado").checked ? 1 : 0;
             const compartido = document.getElementById("swal-compartido").checked ? 1 : 0;
+            const carpetaRaw = document.getElementById("swal-carpeta").value;
 
             if (!nombre) {
                 Swal.showValidationMessage("Escribe un nombre válido.");
@@ -836,23 +924,12 @@ async function abrirModalNuevo() {
                 Swal.showValidationMessage("El nombre no puede contener / ni \\.");
                 return false;
             }
-            if (tamano < 0 || Number.isNaN(tamano)) {
-                Swal.showValidationMessage("El tamaño en bytes debe ser 0 o mayor.");
-                return false;
-            }
-            if (nombre_guardado.length > 50) {
-                Swal.showValidationMessage("El nombre guardado no puede superar 50 caracteres.");
-                return false;
-            }
 
             // Empaqueta los datos listos para mandarlos al servidor
             return {
                 nombre,
-                tipo,
+                tipo: "carpeta",
                 carpeta_id: carpetaRaw === "" ? null : Number(carpetaRaw),
-                mime: tipo === "carpeta" || mime === "" ? null : mime,
-                tamano: tipo === "carpeta" ? 0 : Math.floor(tamano),
-                nombre_guardado: tipo === "carpeta" || nombre_guardado === "" ? null : nombre_guardado,
                 destacado,
                 compartido,
             };
@@ -899,6 +976,99 @@ async function abrirModalNuevo() {
         });
     }
 }
+// SUBIR ARCHIVOS REALES: elegir archivos y revisar el tamaño antes de enviar
+async function abrirModalSubir() {
+    const { value: lista } = await Swal.fire({
+        ...SWAL_TEMA,
+        title: "Subir archivos",
+        html: `
+            <label for="swal-archivos">Elige uno o más archivos</label>
+            <input type="file" id="swal-archivos" multiple aria-describedby="swal-archivos-ayuda">
+            <p id="swal-archivos-ayuda" style="font-size:0.85rem;margin:0.5rem 0 0;">Máximo ${formatearTamano(TAMANO_MAXIMO)} por archivo.</p>
+        `,
+        showCancelButton: true,
+        confirmButtonText: "Subir",
+        cancelButtonText: "Cancelar",
+        preConfirm: () => {
+            const archivos = [...document.getElementById("swal-archivos").files];
+            if (archivos.length === 0) {
+                Swal.showValidationMessage("Elige al menos un archivo.");
+                return false;
+            }
+            const grande = archivos.find((a) => a.size > TAMANO_MAXIMO);
+            if (grande) {
+                Swal.showValidationMessage(`"${grande.name}" pesa más de ${formatearTamano(TAMANO_MAXIMO)}.`);
+                return false;
+            }
+            return archivos;
+        },
+    });
+
+    if (lista) subirArchivos(lista);
+}
+
+// sube un archivo con XMLHttpRequest para poder ver el avance (fetch no lo da)
+function subirUno(archivo, alAvanzar) {
+    return new Promise((resolver, rechazar) => {
+        const datos = new FormData();
+        datos.append("archivo", archivo);
+        if (carpetaActualId !== null) datos.append("carpeta_id", carpetaActualId);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", URL_API);
+        xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) alAvanzar(e.loaded / e.total);
+        };
+        xhr.onload = () => {
+            let respuesta = {};
+            try { respuesta = JSON.parse(xhr.responseText); } catch { /* respuesta vacia */ }
+            if (xhr.status === 201) resolver(respuesta);
+            else rechazar(new Error(respuesta.error || `Error del servidor (${xhr.status}).`));
+        };
+        xhr.onerror = () => rechazar(new Error("Sin conexión. Revisa tu internet."));
+        xhr.send(datos); // sin Content-Type: el navegador lo pone con FormData
+    });
+}
+
+// sube la lista uno por uno, con una barra y un texto de avance
+async function subirArchivos(lista) {
+    Swal.fire({
+        ...SWAL_TEMA,
+        title: "Subiendo…",
+        html: `<p id="subida-texto" style="margin:0 0 0.5rem;"></p><progress id="subida-barra" max="100" value="0" style="width:100%;"></progress>`,
+        showConfirmButton: false,
+        allowOutsideClick: false,
+    });
+    const texto = document.getElementById("subida-texto");
+    const barra = document.getElementById("subida-barra");
+
+    const errores = [];
+    let subidos = 0;
+
+    for (const [i, archivo] of lista.entries()) {
+        texto.textContent = `${i + 1} de ${lista.length}: ${archivo.name}`;
+        try {
+            const nuevo = await subirUno(archivo, (avance) => {
+                barra.value = Math.round(avance * 100);
+                texto.textContent = `${i + 1} de ${lista.length}: ${archivo.name} (${barra.value} %)`;
+            });
+            todosLosArchivos.push(nuevo);
+            subidos++;
+        } catch (error) {
+            errores.push(`${archivo.name}: ${error.message}`);
+        }
+    }
+
+    renderizarArchivos();
+    window.dispatchEvent(new Event("almacenamiento-cambio")); // la barra del menu lateral se actualiza
+
+    if (errores.length === 0) {
+        Swal.fire({ ...SWAL_TEMA, icon: "success", title: "Listo", text: `${subidos} ${subidos === 1 ? "archivo subido" : "archivos subidos"}.`, timer: 1800, showConfirmButton: false });
+    } else {
+        Swal.fire({ ...SWAL_TEMA, icon: "error", title: `${subidos} subidos, ${errores.length} con error`, text: errores.join(" · "), confirmButtonText: "Aceptar" });
+    }
+}
+
 
 botonVaciarPapelera?.addEventListener("click", async () => {
     const cantidad = todosLosArchivos.filter((a) => Boolean(Number(a.en_papelera))).length;
@@ -933,6 +1103,7 @@ botonVaciarPapelera?.addEventListener("click", async () => {
         // Quita de la lista en memoria todo lo que estaba en papelera y redibuja
         todosLosArchivos = todosLosArchivos.filter((a) => !Boolean(Number(a.en_papelera)));
         renderizarArchivos();
+        window.dispatchEvent(new Event("almacenamiento-cambio"));
 
         Swal.fire({
             ...SWAL_TEMA,

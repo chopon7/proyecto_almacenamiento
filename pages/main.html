@@ -247,8 +247,12 @@
     <script src="../js/archivos.js"></script>
     <!-- sesion, nombre, almacenamiento y cerrar sesion -->
     <script type="module">
-        import { iniciarApp } from "../js/comun-app.js";
+        import { iniciarApp, pedir, pintarAlmacenamiento, API_CUENTA } from "../js/comun-app.js";
         iniciarApp();
+        // archivos.js avisa cuando sube o borra algo: se vuelve a pedir el espacio usado
+        window.addEventListener("almacenamiento-cambio", async () => {
+            try { pintarAlmacenamiento(await pedir(API_CUENTA)); } catch { /* la barra se queda como estaba */ }
+        });
     </script>
 </body>
 

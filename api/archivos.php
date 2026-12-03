@@ -15,6 +15,10 @@ if (!isset($_SESSION['usuario_id'])) {
 // Guarda el número identificador (ID) del usuario que está conectado actualmente
 $usuarioId = (int) $_SESSION['usuario_id'];
 
+// subida de archivos reales: el mismo limite que TAMANO_MAXIMO en js/archivos.js
+const TAMANO_MAXIMO = 10 * 1024 * 1024;
+
+
 // FUNCIÓN PARA REVISAR QUE LOS DATOS DEL ARCHIVO SEAN CORRECTOS
 function validarArchivo(array $d): array
 {
@@ -63,6 +67,67 @@ function validarArchivo(array $d): array
     ];
 }
 
+// tipo del sistema a partir del tipo real del archivo
+function tipoDesdeMime(string $mime, string $ext): string
+{
+    if (str_starts_with($mime, 'image/')) return 'imagen';
+    if (str_starts_with($mime, 'audio/')) return 'audio';
+    if (str_starts_with($mime, 'video/')) return 'video';
+    if (in_array($ext, ['zip', 'rar', '7z', 'gz', 'tar'], true)) return 'comprimido';
+    if (in_array($ext, ['csv', 'xls', 'xlsx', 'ods', 'json', 'sql'], true)) return 'datos';
+    if (in_array($ext, ['html', 'htm', 'css'], true)) return 'web';
+    if ($mime === 'application/pdf' || str_starts_with($mime, 'text/')
+        || in_array($ext, ['doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'ppt', 'pptx'], true)) return 'documento';
+    return 'otro';
+}
+
+// revisa el archivo subido, lo guarda con un nombre al azar y devuelve
+// los mismos datos que manda el formulario de carpeta (para reusar validarArchivo y el SP)
+function recibirArchivo(array $f, $carpetaId, ?string &$ruta): array
+{
+    if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > TAMANO_MAXIMO) {
+        responder(['error' => 'El archivo pesa más de 10 MB.'], 422);
+    }
+    if ($f['error'] === UPLOAD_ERR_PARTIAL) {
+        responder(['error' => 'La subida se interrumpió. Inténtalo de nuevo.'], 422);
+    }
+    if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+        responder(['error' => 'No llegó ningún archivo.'], 422);
+    }
+
+    $nombre = basename($f['name']);
+    $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
+    if ($nombre === '' || mb_strlen($nombre) > 255) {
+        responder(['error' => 'El nombre del archivo debe tener entre 1 y 255 caracteres.'], 422);
+    }
+
+    // nada que el servidor pueda ejecutar
+    $prohibidas = ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'phps', 'htaccess', 'cgi', 'pl', 'sh', 'exe', 'bat'];
+    if (in_array($ext, $prohibidas, true) || str_starts_with($nombre, '.')) {
+        responder(['error' => "Por seguridad no se permiten archivos .$ext."], 422);
+    }
+
+    // el tipo real lo dice el contenido, no el nombre ni el navegador
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: 'application/octet-stream';
+
+    // nombre al azar en el disco: no se repite ni se adivina
+    $guardado = bin2hex(random_bytes(16)) . ($ext !== '' ? ".$ext" : '');
+    $ruta = CARPETA_ARCHIVOS . '/' . $guardado;
+    if (!move_uploaded_file($f['tmp_name'], $ruta)) {
+        $ruta = null;
+        responder(['error' => 'No se pudo guardar el archivo. Inténtalo más tarde.'], 500);
+    }
+
+    return [
+        'nombre'          => $nombre,
+        'tipo'            => tipoDesdeMime($mime, $ext),
+        'mime'            => mb_substr($mime, 0, 100),
+        'tamano'          => (int) $f['size'],
+        'nombre_guardado' => $guardado,
+        'carpeta_id'      => $carpetaId,
+    ];
+}
+
 // ATENCIÓN DE PETICIONES A LA BASE DE DATOS
 try {
     // Abre la conexión con la base de datos
@@ -73,7 +138,7 @@ try {
     $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
     // Lista de datos que siempre vamos a pedir de cada archivo para enviarlos a la pantalla
-    $columnasSelect = "id, carpeta_id, nombre, tipo, tamano, destacado, compartido, en_papelera,
+    $columnasSelect = "id, carpeta_id, nombre, tipo, mime, tamano, destacado, compartido, en_papelera,
                        'Tú' AS propietario, DATE(creado) AS fecha";
 
     switch ($method) {
@@ -96,7 +161,7 @@ try {
             if (($_GET['vista'] ?? '') === 'compartidos') {
                 $stmt = $pdo->prepare(
                     "SELECT archivo_id AS id, NULL AS carpeta_id, archivo_nombre AS nombre,
-                            archivo_tipo AS tipo, tamano, 0 AS destacado, 1 AS compartido,
+                            archivo_tipo AS tipo, mime, tamano, 0 AS destacado, 1 AS compartido,
                             0 AS en_papelera, propietario_nombre AS propietario,
                             permiso, DATE(fecha_compartido) AS fecha
                      FROM vw_archivos_compartidos_detalle
@@ -131,7 +196,17 @@ try {
 
         // CASO 2: CREAR UN NUEVO ARCHIVO O CARPETA (POST)
         case 'POST':
-        $json = leerJson();
+            // si la peticion supera post_max_size, PHP la vacia completa
+            if (empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0
+                && str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/')) {
+                responder(['error' => 'El archivo es demasiado grande para el servidor.'], 413);
+            }
+
+            // archivo real (FormData) o carpeta / compartir (JSON)
+            $rutaSubida = null;
+            $json = isset($_FILES['archivo'])
+                ? recibirArchivo($_FILES['archivo'], $_POST['carpeta_id'] ?? null, $rutaSubida)
+                : leerJson();
 
             // SP 2: Compartir archivo por correo con otro usuario
             if (($_GET['accion'] ?? '') === 'compartir') {
@@ -161,7 +236,7 @@ try {
 
                 responder(['ok' => true, 'mensaje' => "Archivo compartido con $correoDestino."]);
             }
-
+            
             // SP 1: Subir archivo validando límite de almacenamiento del plan (dispara Trigger INSERT)
             $datos = validarArchivo($json);
 
@@ -171,6 +246,7 @@ try {
                 );
                 $stmtCarpeta->execute(['cid' => $datos['carpeta_id'], 'uid' => $usuarioId]);
                 if (!$stmtCarpeta->fetch()) {
+                    if ($rutaSubida) unlink($rutaSubida);
                     responder(['error' => 'La carpeta seleccionada no es válida'], 422);
                 }
             }
@@ -178,15 +254,21 @@ try {
             $stmt = $pdo->prepare(
                 'CALL sp_subir_archivo(:uid, :cid, :nombre, :tipo, :mime, :tamano, :guardado, @nuevo_id)'
             );
-            $stmt->execute([
-                'uid'      => $usuarioId,
-                'cid'      => $datos['carpeta_id'],
-                'nombre'   => $datos['nombre'],
-                'tipo'     => $datos['tipo'],
-                'mime'     => $datos['mime'],
-                'tamano'   => $datos['tamano'],
-                'guardado' => $datos['nombre_guardado'],
-            ]);
+            try {
+                $stmt->execute([
+                    'uid'      => $usuarioId,
+                    'cid'      => $datos['carpeta_id'],
+                    'nombre'   => $datos['nombre'],
+                    'tipo'     => $datos['tipo'],
+                    'mime'     => $datos['mime'],
+                    'tamano'   => $datos['tamano'],
+                    'guardado' => $datos['nombre_guardado'],
+                ]);
+            } catch (PDOException $e) {
+                // cuota llena u otro error: el archivo no se queda huerfano en el disco
+                if ($rutaSubida) unlink($rutaSubida);
+                throw $e;
+            }
             $stmt->closeCursor();
 
             $nuevoId = (int) $pdo->query('SELECT @nuevo_id')->fetchColumn();
@@ -210,10 +292,16 @@ try {
             $datos = validarArchivo(leerJson());
 
 
-            $existe = $pdo->prepare('SELECT id FROM archivos WHERE id = :id AND usuario_id = :usuario');
+            $existe = $pdo->prepare('SELECT tipo FROM archivos WHERE id = :id AND usuario_id = :usuario');
             $existe->execute(['id' => $id, 'usuario' => $usuarioId]);
-            if (!$existe->fetch()) {
+            $tipoActual = $existe->fetchColumn();
+            if ($tipoActual === false) {
                 responder(['error' => 'No se encontró el archivo'], 404);
+            }
+
+            // una carpeta sigue siendo carpeta y un archivo sigue siendo archivo
+            if (($tipoActual === 'carpeta') !== ($datos['tipo'] === 'carpeta')) {
+                responder(['error' => 'No se puede convertir una carpeta en archivo ni un archivo en carpeta.', 'campo' => 'tipo'], 422);
             }
 
             // Dispara trg_archivos_after_update si cambia el nombre
@@ -254,6 +342,39 @@ try {
                 $campos[] = 'compartido = :compartido';
                 $params['compartido'] = (int) (bool) $datos['compartido'];
             }
+            // guardar en otra carpeta (null = Mi unidad)
+            if (array_key_exists('carpeta_id', $datos)) {
+                $destino = ($datos['carpeta_id'] === null || $datos['carpeta_id'] === '') ? null : (int) $datos['carpeta_id'];
+
+                if ($destino !== null) {
+                    if ($destino === $id) {
+                        responder(['error' => 'Una carpeta no se puede guardar dentro de sí misma.'], 422);
+                    }
+                    $buscar = $pdo->prepare(
+                        "SELECT carpeta_id FROM archivos
+                         WHERE id = :cid AND usuario_id = :uid AND tipo = 'carpeta' AND en_papelera = 0"
+                    );
+                    $buscar->execute(['cid' => $destino, 'uid' => $usuarioId]);
+                    $fila = $buscar->fetch();
+                    if (!$fila) {
+                        responder(['error' => 'La carpeta de destino no existe o está en la papelera.'], 422);
+                    }
+                    // sube por las carpetas padre: si aparece la que se mueve, seria un ciclo
+                    $padre = $fila['carpeta_id'];
+                    while ($padre !== null) {
+                        if ((int) $padre === $id) {
+                            responder(['error' => 'No puedes guardar una carpeta dentro de una de sus subcarpetas.'], 422);
+                        }
+                        $buscar = $pdo->prepare('SELECT carpeta_id FROM archivos WHERE id = :cid');
+                        $buscar->execute(['cid' => $padre]);
+                        $padre = $buscar->fetchColumn();
+                        $padre = ($padre === false) ? null : $padre;
+                    }
+                }
+
+                $campos[] = 'carpeta_id = :carpeta_id';
+                $params['carpeta_id'] = $destino;
+            }
 
             if (empty($campos)) {
                 responder(['error' => 'No hay campos válidos para actualizar'], 400);
@@ -275,12 +396,16 @@ try {
 
         // CASO 5: ELIMINAR DEFINITIVAMENTE UN ARCHIVO (DELETE)
         case 'DELETE':
-            if ($id === null) {
-                responder(['error' => 'Falta el id'], 400);
-            }
-
             // Vaciar toda la papelera del usuario (dispara trg_archivos_after_delete por cada elemento)
             if (($_GET['accion'] ?? '') === 'vaciar_papelera') {
+                // los archivos reales que hay que borrar del disco al final
+                $enDisco = $pdo->prepare(
+                    'SELECT nombre_guardado FROM archivos
+                     WHERE usuario_id = :usuario AND en_papelera = 1 AND nombre_guardado IS NOT NULL'
+                );
+                $enDisco->execute(['usuario' => $usuarioId]);
+                $nombresDisco = $enDisco->fetchAll(PDO::FETCH_COLUMN);
+
                 $stmt = $pdo->prepare(
                     'DELETE FROM archivos
                      WHERE usuario_id = :usuario AND en_papelera = 1
@@ -294,6 +419,10 @@ try {
                     $borradosAhora = $stmt->rowCount();
                     $eliminados += $borradosAhora;
                 } while ($borradosAhora > 0);
+
+                foreach ($nombresDisco as $guardado) {
+                    @unlink(CARPETA_ARCHIVOS . '/' . basename($guardado));
+                }
 
                 responder([
                     'ok' => true,
@@ -319,12 +448,28 @@ try {
                 responder(['ok' => true, 'mensaje' => 'Se dejó de compartir el archivo.']);
             }
 
+            // una carpeta con cosas dentro no se borra (la base lo impide con RESTRICT)
+            $hijos = $pdo->prepare('SELECT COUNT(*) FROM archivos WHERE carpeta_id = :id');
+            $hijos->execute(['id' => $id]);
+            $cuantos = (int) $hijos->fetchColumn();
+            if ($cuantos > 0) {
+                responder(['error' => "La carpeta tiene $cuantos " . ($cuantos === 1 ? 'elemento' : 'elementos') . ' dentro. Vacíala o usa "Vaciar papelera".'], 409);
+            }
+
+            // nombre en disco antes de borrar la fila
+            $enDisco = $pdo->prepare('SELECT nombre_guardado FROM archivos WHERE id = :id AND usuario_id = :usuario');
+            $enDisco->execute(['id' => $id, 'usuario' => $usuarioId]);
+            $guardado = $enDisco->fetchColumn();
+
             // Dispara trg_archivos_after_delete
             $stmt = $pdo->prepare('DELETE FROM archivos WHERE id = :id AND usuario_id = :usuario');
             $stmt->execute(['id' => $id, 'usuario' => $usuarioId]);
 
             if ($stmt->rowCount() === 0) {
                 responder(['error' => 'No se encontró el archivo'], 404);
+            }
+            if ($guardado) {
+                @unlink(CARPETA_ARCHIVOS . '/' . basename($guardado));
             }
             http_response_code(204);
             exit;

@@ -35,3 +35,6 @@ function requiereAdmin(): void
         responder(['error' => 'No autorizado'], 403);
     }
 }
+
+// carpeta de los archivos subidos (la usan archivos, descargar, cuenta y usuarios)
+const CARPETA_ARCHIVOS = __DIR__ . '/almacenamiento';
