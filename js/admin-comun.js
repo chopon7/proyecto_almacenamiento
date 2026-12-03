@@ -1,5 +1,4 @@
 // Cosas que usan las dos paginas del panel
-
 export const API_AUTH = "../../api/auth.php";
 export const API_USUARIOS = "../../api/usuarios.php";
 export const API_PLANES = "../../api/planes.php";
