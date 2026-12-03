@@ -209,6 +209,7 @@ try {
             }
             $datos = validarArchivo(leerJson());
 
+
             $existe = $pdo->prepare('SELECT id FROM archivos WHERE id = :id AND usuario_id = :usuario');
             $existe->execute(['id' => $id, 'usuario' => $usuarioId]);
             if (!$existe->fetch()) {

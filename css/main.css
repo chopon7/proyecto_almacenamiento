@@ -416,11 +416,9 @@
 .botones__vista .boton-icono {
     padding: 0.5rem;
     border: 1px solid var(--color-borde);
-    opacity: 0.75;
 }
 
 .botones__vista .boton-icono--activo {
-    opacity: 1;
     border-color: var(--color-acento);
     background-color: var(--color-superficie-elevada);
 }
@@ -580,15 +578,15 @@
     cursor: pointer;
     border-radius: 4px;
     padding: 3px;
+    min-width: var(--boton-tactil-min);
+    min-height: var(--boton-tactil-min);
     display: flex;
     align-items: center;
     justify-content: center;
-    opacity: 0.6;
-    transition: opacity var(--tiempo-transicion), background-color var(--tiempo-transicion);
+    transition: background-color var(--tiempo-transicion);
 }
 
 .boton-icono:hover {
-    opacity: 1;
     background-color: var(--color-superficie-elevada);
 }
 

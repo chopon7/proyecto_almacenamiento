@@ -83,9 +83,9 @@ if (form) {
     function actualizarEtiquetaPago() {
         if (!selectMetodoPago || !labelDatoFiscal || !inputDatoFiscal) return;
         const textos = {
-            tarjeta:       ["Número de tarjeta", "4532-8910-4421-8891"],
+            tarjeta: ["Número de tarjeta", "4532-8910-4421-8891"],
             transferencia: ["Cuenta CLABE", "002180123456789013"],
-            paypal:        ["Correo de PayPal", "pagos@correo.com"],
+            paypal: ["Correo de PayPal", "pagos@correo.com"],
         };
         const [etiqueta, ejemplo] = textos[selectMetodoPago.value] ?? textos.tarjeta;
         labelDatoFiscal.textContent = etiqueta;
@@ -367,24 +367,8 @@ if (form) {
     let destacadosIds = new Set(leerJSON(CLAVE_DESTACADOS, []));
     let papeleraIds = new Set(leerJSON(CLAVE_PAPELERA, []));
 
-    // MODO CLARO / OSCURO
-    function sincronizarAriaTema() {
-        const esClaro = document.documentElement.classList.contains("claro");
-        botonTema?.setAttribute("aria-expanded", String(esClaro));
-    }
 
-    // Aplica el tema claro si el usuario lo había dejado seleccionado antes
-    if (leerJSON(CLAVE_TEMA, "oscuro") === "claro") {
-        document.documentElement.classList.add("claro");
-    }
-    sincronizarAriaTema();
 
-    // Alterna entre modo claro y oscuro al hacer clic y guarda la preferencia
-    botonTema?.addEventListener("click", () => {
-        const esClaro = document.documentElement.classList.toggle("claro");
-        guardarJSON(CLAVE_TEMA, esClaro ? "claro" : "oscuro");
-        sincronizarAriaTema();
-    });
 
     // MENÚ DESPLEGABLE DE LA CUENTA
     botonCuenta?.addEventListener("click", (e) => {

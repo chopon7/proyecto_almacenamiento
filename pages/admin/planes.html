@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" type="image/jpeg" href="../../assets/icons/Icono_logo.jpg">
+    <title>Temu Drive | Panel · Usuarios</title>
+
+    <meta name="description" content="Panel de administración de Temu Drive: gestión de usuarios.">
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="stylesheet" href="../../css/base.css">
+    <link rel="stylesheet" href="../../css/admin.css">
+    <!-- sin defer para que no parpadee el tema -->
+    <script src="../../js/tema.js"></script>
+</head>
+
+<body class="layout admin">
+
+    <header class="header">
+        <a class="header__brand" href="../../index.html">
+            <img class="header__logo-img" src="../../assets/img/Icono_logo.webp" alt="" width="50" height="50">
+            <span class="header__logo-text">Temu Drive · Admin</span>
+        </a>
+
+        <p class="admin__usuario">Admin: <strong id="admin-nombre">…</strong></p>
+
+        <button class="header__theme" type="button" aria-label="Cambiar a tema claro">
+            <img class="header__theme-img" src="../../assets/icons/modo_claro.png" alt="" width="26" height="26">
+        </button>
+
+        <button class="button button--peligro admin__salir" type="button" id="cerrar-sesion">Cerrar sesión</button>
+    </header>
+
+    <nav class="admin__menu" aria-label="Panel de administración">
+        <ul class="admin__lista">
+            <li><a class="admin__link" href="index.html">Resumen</a></li>
+            <li><a class="admin__link" href="usuarios.html">Usuarios</a></li>
+            <li><a class="admin__link admin__link--actual" href="planes.html" aria-current="page">Planes</a></li>
+        </ul>
+    </nav>
+
+    <!-- hidden hasta revisar que sea admin -->
+    <main class="main admin__contenido" id="contenido" hidden>
+        <h1>Planes</h1>
+
+        <form class="filtros-usuarios" id="filtros" role="search" aria-label="Filtrar planes">
+            <div class="campo">
+                <label for="buscar-plan">Buscar por estado</label>
+                <input type="search" id="buscar-plan" name="buscar" autocomplete="off"
+                    placeholder="Ej. activo, oculto, destacado">
+            </div>
+
+            <div class="campo">
+                <label for="filtro-plan">Plan</label>
+                <select id="filtro-plan" name="plan">
+                    <option value="">Todos los planes</option>
+                    <!-- los planes los pone el js -->
+                </select>
+            </div>
+
+            <button class="button button--secondary" type="reset" id="limpiar-filtros">Limpiar filtros</button>
+
+            <!-- type=button para que no mande el form de filtros -->
+            <button class="button button--primary" type="button" popovertarget="dialogo-crear">+ Crear plan</button>
+        </form>
+
+        <p class="estado" id="estado" role="status" aria-live="polite"></p>
+
+        <!-- tabindex para poder hacer scroll con teclado -->
+        <div class="tabla-contenedor" tabindex="0" role="region" aria-labelledby="titulo-tabla">
+            <table class="tabla">
+                <caption id="titulo-tabla">Planes registrados en Temu Drive</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Clave</th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Espacio</th>
+                        <th scope="col">Precio mensual</th>
+                        <th scope="col">Usuarios</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpo-tabla"></tbody>
+            </table>
+        </div>
+
+        <p class="tabla-vacia" id="tabla-vacia" hidden>No hay planes que coincidan con la búsqueda.</p>
+    </main>
+
+    <!-- dialogos: uno por accion, el js los llena -->
+
+    <!-- crear -->
+    <dialog class="dialogo" id="dialogo-crear" popover aria-labelledby="dialogo-crear-titulo">
+        <h2 class="dialogo__titulo" id="dialogo-crear-titulo">Crear plan</h2>
+        <form class="dialogo__form" id="form-crear" novalidate>
+            <div class="campo">
+                <label for="crear-clave">Clave</label>
+                <input type="text" id="crear-clave" name="clave" minlength="3" maxlength="10" autocomplete="off"
+                    required>
+            </div>
+            <div class="campo">
+                <label for="crear-nombre">Nombre del Plan</label>
+                <input type="text" id="crear-nombre" name="nombre" minlength="3" maxlength="15" autocomplete="off"
+                    required>
+            </div>
+            <div class="campo">
+                <label for="crear-precio">Precio Mensual</label>
+                <input type="number" id="crear-precio" name="precio_mensual" min="0" step="0.01" autocomplete="off"
+                    required>
+            </div>
+            <div class="campo">
+                <label for="crear-limite">Límite de Espacio (GB)</label>
+                <input type="number" id="crear-limite" name="limite_gb" min="1" step="1" autocomplete="off" required>
+            </div>
+
+            <div class="campo">
+                <label for="crear-descripcion">Descripción</label>
+                <textarea id="crear-descripcion" name="descripcion" minlength="10" maxlength="255" autocomplete="off"
+                    required></textarea>
+            </div>
+            <div class="campo">
+                <label for="crear-caracteristicas">Características</label>
+                <textarea id="crear-caracteristicas" name="caracteristicas" minlength="10" maxlength="255"
+                    autocomplete="off" required></textarea>
+            </div>
+            <div class="campo">
+                <label class="checkbox-item" for="crear-destacado">
+                    <input name="destacado" id="crear-destacado" type="checkbox">
+                    <span>Destacado</span>
+                </label>
+            </div>
+            <p class="mensaje" role="alert"></p>
+            <div class="dialogo__botones">
+                <button class="button button--secondary" type="button" popovertarget="dialogo-crear"
+                    popovertargetaction="hide">Cancelar</button>
+                <button class="button button--primary" type="submit">Crear Plan</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ver detalles del plan -->
+    <dialog class="dialogo" id="dialogo-ver" popover aria-labelledby="dialogo-ver-titulo">
+        <h2 class="dialogo__titulo" id="dialogo-ver-titulo">Datos del Plan</h2>
+        <dl class="dialogo__datos">
+            <dt>ID</dt>
+            <dd data-campo="id"></dd>
+            <dt>Nombre</dt>
+            <dd data-campo="nombre"></dd>
+            <dt>Clave</dt>
+            <dd data-campo="clave"></dd>
+            <dt>Precio Mensual</dt>
+            <dd data-campo="precio_mensual"></dd>
+            <dt>Límite de Espacio</dt>
+            <dd data-campo="limite_gb"></dd>
+            <dt>Descripción</dt>
+            <dd data-campo="descripcion"></dd>
+            <dt>Características</dt>
+            <dd data-campo="caracteristicas"></dd>
+            <dt>Destacado</dt>
+            <dd data-campo="destacado"></dd>
+            <dt>Activo</dt>
+            <dd data-campo="activo"></dd>
+        </dl>
+        <div class="dialogo__botones">
+            <button class="button button--secondary" type="button" popovertarget="dialogo-ver"
+                popovertargetaction="hide">Cerrar</button>
+            <button class="button button--primary" type="button" id="ver-editar">Editar</button>
+        </div>
+    </dialog>
+
+    <!-- editar -->
+    <dialog class="dialogo" id="dialogo-editar" popover aria-labelledby="dialogo-editar-titulo">
+        <h2 class="dialogo__titulo" id="dialogo-editar-titulo">Editar plan</h2>
+        <form class="dialogo__form" id="form-editar" novalidate>
+            <div class="campo">
+                <label for="editar-clave">Clave</label>
+                <input type="text" id="editar-clave" name="clave" minlength="3" maxlength="10" autocomplete="off"
+                    required>
+            </div>
+            <div class="campo">
+                <label for="editar-nombre">Nombre del Plan</label>
+                <input type="text" id="editar-nombre" name="nombre" minlength="3" maxlength="15" autocomplete="off"
+                    required>
+            </div>
+            <div class="campo">
+                <label for="editar-precio">Precio Mensual</label>
+                <input type="number" id="editar-precio" name="precio_mensual" min="0" step="0.01" autocomplete="off"
+                    required>
+            </div>
+            <div class="campo">
+                <label for="editar-limite">Límite de Espacio (GB)</label>
+                <input type="number" id="editar-limite" name="limite_gb" min="1" step="1" autocomplete="off" required>
+            </div>
+
+            <div class="campo">
+                <label for="editar-descripcion">Descripción</label>
+                <textarea id="editar-descripcion" name="descripcion" minlength="10" maxlength="255" autocomplete="off"
+                    required></textarea>
+            </div>
+            <div class="campo">
+                <label for="editar-caracteristicas">Características</label>
+                <textarea id="editar-caracteristicas" name="caracteristicas" minlength="10" maxlength="255"
+                    autocomplete="off" required></textarea>
+            </div>
+            <div class="campo">
+                <label class="checkbox-item" for="editar-destacado">
+                    <input name="destacado" id="editar-destacado" type="checkbox">
+                    <span>Destacado</span>
+                </label>
+            </div>
+            <div class="campo">
+                <label for="editar-activo">Activo</label>
+                <select id="editar-activo" name="activo">
+                    <option value="1">Visible</option>
+                    <option value="0">Oculto</option>
+                </select>
+            </div>
+            <p class="mensaje" role="alert"></p>
+            <div class="dialogo__botones">
+                <button class="button button--secondary" type="button" popovertarget="dialogo-editar"
+                    popovertargetaction="hide">Cancelar</button>
+                <button class="button button--primary" type="submit">Guardar cambios</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- eliminar -->
+    <dialog class="dialogo dialogo--peligro" id="dialogo-eliminar" popover aria-labelledby="dialogo-eliminar-titulo"
+        aria-describedby="dialogo-eliminar-texto">
+        <h2 class="dialogo__titulo" id="dialogo-eliminar-titulo">¿Eliminar plan?</h2>
+        <p id="dialogo-eliminar-texto">Se borrará el plan <strong id="eliminar-clave"></strong> y todos sus datos.
+            Esta acción no se puede deshacer.</p>
+        <p class="mensaje" role="alert"></p>
+        <div class="dialogo__botones">
+            <button class="button button--secondary" type="button" popovertarget="dialogo-eliminar"
+                popovertargetaction="hide">Cancelar</button>
+            <button class="button button--peligro" type="button" id="confirmar-eliminar">Sí, eliminar</button>
+        </div>
+    </dialog>
+
+    <!-- fila que clona el js -->
+    <template id="plantilla-fila">
+        <tr class="fila-plan">
+            <th scope="row" class="fila-plan__clave"></th>
+            <td class="fila-plan__nombre"></td>
+            <td class="fila-plan__limite-gb"></td>
+            <td class="fila-plan__precio-mensual"></td>
+            <td class="fila-plan__usuarios"></td>
+            <td class="fila-plan__estado"></td>
+            <td class="fila-plan__acciones">
+                <button class="button button--secondary accion-ver" type="button">Ver</button>
+                <button class="button button--primary accion-editar" type="button">Editar</button>
+                <button class="button button--peligro accion-eliminar" type="button">Eliminar</button>
+            </td>
+        </tr>
+    </template>
+
+    <footer class="footer">
+        <p class="footer__texto">Temu Drive · Panel de administración</p>
+    </footer>
+
+    <script src="../../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <script type="module" src="../../js/admin-planes.js"></script>
+</body>
+
+</html>

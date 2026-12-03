@@ -29,7 +29,7 @@
     border-radius: var(--boton-radio-grande);
     box-shadow: var(--sombra-formulario);
     font-family: var(--fuente-secundaria);
-    animation: aparecer 0.25s ease-out;
+    animation: aparecer var(--tiempo-transicion) ease-out;
     transition: background-color var(--tiempo-transicion) ease, border-color var(--tiempo-transicion) ease;
 }
 
@@ -41,7 +41,7 @@
     text-align: center;
 }
 
-.formulario__link{
+.formulario__link {
     font-family: var(--fuente-principal);
     text-align: center;
     margin-top: max(1rem, 1.2vw);
@@ -169,6 +169,7 @@ select.formulario-input {
 }
 
 @media (hover: hover) {
+
     .formulario__link:hover,
     .checkbox-item a:hover {
         color: var(--color-acento-hover);
