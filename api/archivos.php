@@ -131,7 +131,7 @@ try {
 
         // CASO 2: CREAR UN NUEVO ARCHIVO O CARPETA (POST)
         case 'POST':
-$json = leerJson();
+        $json = leerJson();
 
             // SP 2: Compartir archivo por correo con otro usuario
             if (($_GET['accion'] ?? '') === 'compartir') {
@@ -274,6 +274,33 @@ $json = leerJson();
 
         // CASO 5: ELIMINAR DEFINITIVAMENTE UN ARCHIVO (DELETE)
         case 'DELETE':
+            if ($id === null) {
+                responder(['error' => 'Falta el id'], 400);
+            }
+
+            // Vaciar toda la papelera del usuario (dispara trg_archivos_after_delete por cada elemento)
+            if (($_GET['accion'] ?? '') === 'vaciar_papelera') {
+                $stmt = $pdo->prepare(
+                    'DELETE FROM archivos
+                     WHERE usuario_id = :usuario AND en_papelera = 1
+                     ORDER BY carpeta_id IS NULL ASC'
+                );
+
+                // Se ejecuta en ciclo por si hay subcarpetas anidadas (ON DELETE RESTRICT)
+                $eliminados = 0;
+                do {
+                    $stmt->execute(['usuario' => $usuarioId]);
+                    $borradosAhora = $stmt->rowCount();
+                    $eliminados += $borradosAhora;
+                } while ($borradosAhora > 0);
+
+                responder([
+                    'ok' => true,
+                    'eliminados' => $eliminados,
+                    'mensaje' => 'La papelera se vació correctamente.'
+                ]);
+            }
+
             if ($id === null) {
                 responder(['error' => 'Falta el id'], 400);
             }

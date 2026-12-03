@@ -205,8 +205,11 @@
         <!-- Plantilla donde se ven los archivos-->
         <section class="seccion">
             <div class="seccion__cabecera">
-                <h3 class="titulo__archivos">Mis Archivos</h3>
-                <button class="boton-limpiar" type="button" hidden>Limpiar filtros</button>
+                <h2 class="titulo__archivos">Archivos</h2>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <button class="button button--peligro" type="button" id="vaciar-papelera" hidden> Vaciar papelera</button>
+                    <button class="boton-limpiar" type="button" hidden>Limpiar filtros</button>
+                </div>
             </div>
 
             <p class="estado" role="status" aria-live="polite"></p>
