@@ -27,6 +27,9 @@ class Usuario
     // mi cuenta, con el espacio usado de la VISTA vw_resumen_almacenamiento
     public static function datosCuenta(PDO $pdo, int $id): ?array
     {
+        if (!objetosBd()) {
+            return self::datosCuentaSinVista($pdo, $id);
+        }
         $stmt = $pdo->prepare(
             'SELECT u.id, u.nombre_usuario, u.correo, u.rol, u.fecha_registro,
                     p.clave AS plan,
@@ -39,6 +42,27 @@ class Usuario
              JOIN planes p ON p.id = u.plan_id
              JOIN vw_resumen_almacenamiento v ON v.usuario_id = u.id
              WHERE u.id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // lo mismo que la vista, con JOIN y SUM aqui (para hostings que no permiten CREATE VIEW)
+    private static function datosCuentaSinVista(PDO $pdo, int $id): ?array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT u.id, u.nombre_usuario, u.correo, u.rol, u.fecha_registro,
+                    p.clave AS plan, p.nombre AS plan_nombre, p.limite_gb,
+                    COUNT(a.id) AS total_elementos,
+                    IFNULL(SUM(a.tamano), 0) AS espacio_usado,
+                    ROUND(IFNULL(SUM(a.tamano), 0) / 1048576, 2) AS mb_usados,
+                    ROUND(IFNULL(SUM(a.tamano), 0) / 1073741824, 4) AS gb_usados,
+                    ROUND(IFNULL(SUM(a.tamano), 0) / (p.limite_gb * 1073741824) * 100, 2) AS porcentaje_uso
+             FROM usuarios u
+             JOIN planes p ON p.id = u.plan_id
+             LEFT JOIN archivos a ON a.usuario_id = u.id
+             WHERE u.id = :id
+             GROUP BY u.id, u.nombre_usuario, u.correo, u.rol, u.fecha_registro, p.clave, p.nombre, p.limite_gb'
         );
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() ?: null;

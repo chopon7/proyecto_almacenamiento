@@ -18,3 +18,33 @@ function conectar(): PDO
 
     return $pdo;
 }
+
+// true: usar las vistas, procedimientos y triggers de la base (XAMPP).
+// false: el hosting no deja crearlos (InfinityFree, error #1142) y los modelos usan la misma logica en PHP.
+// Se cambia en config.php con 'objetos_bd' => false
+function objetosBd(): bool
+{
+    static $usar = null;
+    if ($usar === null) {
+        $config = require __DIR__ . '/config.php';
+        $usar = ($config['objetos_bd'] ?? true) !== false;
+    }
+    return $usar;
+}
+
+// el mismo error que lanza SIGNAL SQLSTATE '45000' en los procedimientos,
+// asi los controladores lo responden igual (422 con el mensaje)
+class ErrorRegla extends PDOException
+{
+    public function __construct(string $mensaje)
+    {
+        parent::__construct($mensaje);
+        $this->code = '45000';
+        $this->errorInfo = ['45000', 1644, $mensaje];
+    }
+}
+
+function errorRegla(string $mensaje): PDOException
+{
+    return new ErrorRegla($mensaje);
+}

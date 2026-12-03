@@ -94,6 +94,11 @@ La prueba usa una tabla que no existe (`prueba_ddl`), así que no cambia nada au
 - **Controlador** – `api/*.php`: recibe la petición, revisa la sesión, valida y responde en JSON. No tiene SQL.
 - **Vista** – `index.html`, `pages/`, `css/` y `js/`: la interfaz; pide y manda datos con `fetch`.
 
+### Servidor gratuito (InfinityFree)
+El hosting gratuito no permite crear vistas, procedimientos ni triggers (`#1142 CREATE VIEW comando denegado`, el mismo tipo de bloqueo que la prueba DDL).
+Por eso en su `api/config.php` va `'objetos_bd' => false`: los modelos hacen la misma lógica en PHP (mismas consultas, misma transacción y los mismos mensajes, y escriben la bitácora).
+En XAMPP (`'objetos_bd' => true`, el valor por defecto) se usan las vistas, procedimientos y triggers reales de la base.
+
 ### Pruebas automáticas
 - `bash pruebas/probar_api.sh` – archivos, descargas, cuenta, usuarios, registro y pagos (44 casos).
 - `bash pruebas/probar_planes.sh` – CRUD de planes (30 casos).
