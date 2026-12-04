@@ -1,22 +1,19 @@
 <?php
+// CONTROLADOR de planes: recibe la peticion, valida y responde. El SQL esta en modelos/Plan.php
+
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
+require __DIR__ . '/modelos/Plan.php';
 
 // ver planes es publico (ofertas, plan.html); crear, editar y borrar solo el admin
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     requiereAdmin();
 }
 
-// datos del plan y cuantos usuarios lo tienen
-const SQL_PLANES = 'SELECT p.id, p.nombre, p.limite_gb, p.precio_mensual, p.clave, 
-p.descripcion, p.caracteristicas, p.destacado, p.activo, p.orden, (SELECT COUNT(*) FROM usuarios u WHERE u.plan_id = p.id) AS usuarios from planes p';
-
 // Busca un plan por id; responde 404 si no existe
 function buscarPlan(PDO $pdo, int $id): array
 {
-    $stmt = $pdo->prepare(SQL_PLANES . ' WHERE p.id = :id');
-    $stmt->execute(['id' => $id]);
-    $plan = $stmt->fetch();
+    $plan = Plan::buscar($pdo, $id);
     if (!$plan) {
         responder(['error' => 'Plan no encontrado'], 404);
     }
@@ -45,9 +42,7 @@ function validarPlan(PDO $pdo, array $d, bool $parcial, ?int $idActual = null): 
             responder(['error' => 'La clave debe tener de 3 a 10 letras minúsculas, sin espacios, números ni acentos (ej. "pro").', 'campo' => 'clave'], 422);
         }
         // la clave es unica (sin contar el mismo plan al editar)
-        $stmt = $pdo->prepare('SELECT id FROM planes WHERE clave = :clave AND id <> :id LIMIT 1');
-        $stmt->execute(['clave' => $clave, 'id' => $idActual ?? 0]);
-        if ($stmt->fetch()) {
+        if (Plan::claveEnUso($pdo, $clave, $idActual ?? 0)) {
             responder(['error' => 'Ya existe un plan con esa clave. Elige otra.', 'campo' => 'clave'], 409);
         }
         $datos['clave'] = $clave;
@@ -116,19 +111,14 @@ try {
                 session_start();
             }
             $esAdmin = ($_SESSION['rol'] ?? '') === 'admin';
-            responder($pdo->query(SQL_PLANES . ($esAdmin ? '' : ' WHERE p.activo = 1') . ' ORDER BY p.orden')->fetchAll());
+            responder(Plan::listar($pdo, !$esAdmin));
             break;
 
         case 'POST':
             $datos = validarPlan($pdo, leerJson(), false);
 
-            $stmt = $pdo->prepare(
-                'INSERT INTO planes (clave, nombre, descripcion, caracteristicas, destacado, limite_gb, precio_mensual)
-                 VALUES (:clave, :nombre, :descripcion, :caracteristicas, :destacado, :limite_gb, :precio_mensual)'
-            );
-            $stmt->execute($datos);
-
-            responder(buscarPlan($pdo, (int) $pdo->lastInsertId()), 201);
+            $nuevoId = Plan::crear($pdo, $datos);
+            responder(buscarPlan($pdo, $nuevoId), 201);
             break;
 
         case 'PATCH':
@@ -142,14 +132,8 @@ try {
                 responder(['error' => 'No hay campos para actualizar.'], 400);
             }
 
-            // Solo se arman los "campo = :campo" de los datos que pasaron la validación (nombres fijos, no del usuario)
-            $sets = [];
-            foreach (array_keys($datos) as $campo) {
-                $sets[] = "$campo = :$campo";
-            }
-            $datos['id'] = $id;
-            $stmt = $pdo->prepare('UPDATE planes SET ' . implode(', ', $sets) . ' WHERE id = :id');
-            $stmt->execute($datos);
+            // solo llegan campos que paso validarPlan() (nombres fijos, no del usuario)
+            Plan::actualizar($pdo, $id, $datos);
 
             responder(buscarPlan($pdo, $id));
             break;
@@ -160,14 +144,12 @@ try {
             }
             buscarPlan($pdo, $id); // 404 si no existe
 
-            // Elimina el  plan: las dos cosas o ninguna
-            $stmt = $pdo->prepare('SELECT COUNT(*) FROM usuarios WHERE plan_id = :id');
-            $stmt->execute(['id' => $id]);
-            $enUso = (int) $stmt->fetchColumn();
+            // si alguien lo usa no se borra: se oculta
+            $enUso = Plan::contarUsuarios($pdo, $id);
             if ($enUso > 0) {
-                responder(['error' => 'Ocultalo en vez de borrarlo'], 409);
+                responder(['error' => "Este plan lo usan $enUso usuarios. Ocúltalo en lugar de borrarlo."], 409);
             }
-            $pdo->prepare('DELETE FROM planes WHERE id = :id')->execute(['id' => $id]);
+            Plan::eliminar($pdo, $id);
 
             responder(['mensaje' => 'Plan eliminado correctamente.'], 200);
             break;

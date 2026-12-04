@@ -550,6 +550,48 @@ h3 {
     text-align: left;
 }
 
+/* texto de datos (tipo, tamaño) arriba de los botones del menu */
+.swal-info {
+    margin: 0;
+    font-size: var(--font-size-small);
+}
+
+/* grupo de botones dentro del dialogo; --columna los pone uno debajo de otro */
+.swal-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: var(--margen-small);
+}
+
+.swal-acciones--columna {
+    display: grid;
+}
+
+/* casillas en una fila (destacado, compartido) */
+.campos-en-linea {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+}
+
+/* casilla con su texto: toda la fila se puede tocar */
+.campo-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--boton-tactil-min);
+    font-size: var(--font-size-small);
+    color: var(--color-texto-principal);
+    cursor: pointer;
+}
+
+/* barra de avance de la subida */
+.swal-form progress {
+    width: 100%;
+}
+
 /* 8b. Campos y mensajes de formulario (compartidos: registro, login,
    configuración, panel y soporte). Antes vivían en formulario-usuario.css. */
 .campo {

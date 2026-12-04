@@ -416,14 +416,14 @@ async function abrirMenuArchivo(archivo) {
     const sePuedeBajar = archivo.tipo !== "carpeta" && !enPapelera;
     const sePuedeVer = sePuedeBajar && (archivo.tipo === "imagen" || archivo.mime === "application/pdf");
     const botonesDescarga = sePuedeBajar ? `
-        <div style="display:flex;gap:0.5rem;justify-content:center;margin-top:0.8rem;">
+        <div class="swal-acciones">
             <button id="btn-swal-descargar" type="button" class="button button--primary">Descargar</button>
             ${sePuedeVer ? '<button id="btn-swal-ver" type="button" class="button button--secondary">Ver</button>' : ''}
         </div>
     ` : '';
 
     const botonesExtra = esPropio ? `
-        <div style="display:grid;gap:0.5rem;margin-top:0.8rem;">
+        <div class="swal-acciones swal-acciones--columna">
             ${!enPapelera ? '<button id="btn-swal-renombrar" type="button" class="button button--secondary">Renombrar</button>' : ''}
             ${!enPapelera ? '<button id="btn-swal-mover" type="button" class="button button--secondary">Guardar en…</button>' : ''}
             ${!enPapelera ? '<button id="btn-swal-compartir" type="button" class="button button--secondary">Compartir con otro usuario</button>' : ''}
@@ -436,7 +436,7 @@ async function abrirMenuArchivo(archivo) {
         ...SWAL_TEMA,
         titleText: archivo.nombre, // titleText: el nombre se muestra como texto, nunca como html
         html: `
-            <p style="font-size:0.9rem;margin:0;">
+            <p class="swal-info">
                 Propietario: <strong>${escaparHtml(archivo.propietario ?? "Tú")}</strong> · Tipo: <strong>${escaparHtml(archivo.tipo)}</strong> · Tamaño: <strong>${formatearTamano(archivo.tamano)}</strong>
             </p>
             ${botonesDescarga}
@@ -875,33 +875,23 @@ async function abrirModalNuevo() {
     const { value: formValues } = await Swal.fire({
         ...SWAL_TEMA,
         title: "Nueva carpeta",
-        width: "520px",
+        width: "32rem",
         html: `
-            <div style="display:flex;flex-direction:column;gap:0.65rem;text-align:left;font-size:0.9rem;">
-                <label>
-                    Nombre *
-                    <input id="swal-nombre" class="swal2-input" style="margin:0.25rem 0 0;width:100%;box-sizing:border-box;" placeholder="Ej. Proyecto_Final.pdf o Tareas">
-                </label>
-
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
-                    
-                    <label>
-                        Ubicación
-                        <select id="swal-carpeta" class="swal2-select" style="margin:0.25rem 0 0;width:100%;box-sizing:border-box;">
-                            <option value="">Mi unidad (Raíz)</option>
-                            ${opcionesCarpetas}
-                        </select>
-                    </label>
+            <div class="swal-form">
+                <div class="campo">
+                    <label for="swal-nombre">Nombre de la carpeta</label>
+                    <input id="swal-nombre" type="text" maxlength="255" autocomplete="off" placeholder="Ej. Tareas">
                 </div>
-                <div style="display:flex;gap:1.5rem;margin-top:0.35rem;">
-                    <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
-                        <input id="swal-destacado" type="checkbox">
-                        Marcar como destacado
-                    </label>
-                    <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
-                        <input id="swal-compartido" type="checkbox">
-                        Compartido
-                    </label>
+                <div class="campo">
+                    <label for="swal-carpeta">Ubicación</label>
+                    <select id="swal-carpeta">
+                        <option value="">Mi unidad</option>
+                        ${opcionesCarpetas}
+                    </select>
+                </div>
+                <div class="campos-en-linea">
+                    <label class="campo-check"><input id="swal-destacado" type="checkbox"> Marcar como destacado</label>
+                    <label class="campo-check"><input id="swal-compartido" type="checkbox"> Compartido</label>
                 </div>
             </div>
         `,
@@ -982,9 +972,13 @@ async function abrirModalSubir() {
         ...SWAL_TEMA,
         title: "Subir archivos",
         html: `
-            <label for="swal-archivos">Elige uno o más archivos</label>
-            <input type="file" id="swal-archivos" multiple aria-describedby="swal-archivos-ayuda">
-            <p id="swal-archivos-ayuda" style="font-size:0.85rem;margin:0.5rem 0 0;">Máximo ${formatearTamano(TAMANO_MAXIMO)} por archivo.</p>
+            <div class="swal-form">
+                <div class="campo">
+                    <label for="swal-archivos">Elige uno o más archivos</label>
+                    <input type="file" id="swal-archivos" multiple aria-describedby="swal-archivos-ayuda">
+                    <p class="campo__ayuda" id="swal-archivos-ayuda">Máximo ${formatearTamano(TAMANO_MAXIMO)} por archivo.</p>
+                </div>
+            </div>
         `,
         showCancelButton: true,
         confirmButtonText: "Subir",
@@ -1035,7 +1029,7 @@ async function subirArchivos(lista) {
     Swal.fire({
         ...SWAL_TEMA,
         title: "Subiendo…",
-        html: `<p id="subida-texto" style="margin:0 0 0.5rem;"></p><progress id="subida-barra" max="100" value="0" style="width:100%;"></progress>`,
+        html: `<div class="swal-form"><p class="swal-info" id="subida-texto"></p><progress id="subida-barra" max="100" value="0"></progress></div>`,
         showConfirmButton: false,
         allowOutsideClick: false,
     });

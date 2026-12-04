@@ -1,29 +1,19 @@
 <?php
 // Mi cuenta (configuracion.html). El id sale de la sesion, nunca de la url ni del json.
+// CONTROLADOR: valida y responde; las consultas estan en modelos/
 
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
+require __DIR__ . '/modelos/Usuario.php';
+require __DIR__ . '/modelos/Archivo.php';
+require __DIR__ . '/modelos/Pago.php';
 
 requiereSesion();
 $miId = (int) $_SESSION['usuario_id'];
 
 function datosCuenta(PDO $pdo, int $id): array
 {
-    $stmt = $pdo->prepare(
-        'SELECT u.id, u.nombre_usuario, u.correo, u.rol, u.fecha_registro,
-                p.clave AS plan,
-                v.plan_nombre, v.limite_gb, v.total_elementos,
-                v.bytes_usados AS espacio_usado,
-                ROUND(v.mb_usados, 2) AS mb_usados,
-                ROUND(v.gb_usados, 4) AS gb_usados,
-                ROUND(v.porcentaje_uso, 2) AS porcentaje_uso
-         FROM usuarios u
-         JOIN planes p ON p.id = u.plan_id
-         JOIN vw_resumen_almacenamiento v ON v.usuario_id = u.id
-         WHERE u.id = :id'
-    );
-    $stmt->execute(['id' => $id]);
-    $cuenta = $stmt->fetch();
+    $cuenta = Usuario::datosCuenta($pdo, $id);
     if (!$cuenta) {
         responder(['error' => 'Tu cuenta ya no existe.'], 404);
     }
@@ -34,9 +24,7 @@ function datosCuenta(PDO $pdo, int $id): array
 // revisa la contraseña actual; si esta mal corta con 401
 function revisarContrasenia(PDO $pdo, int $id, string $contrasenia): void
 {
-    $stmt = $pdo->prepare('SELECT password_hash FROM usuarios WHERE id = :id');
-    $stmt->execute(['id' => $id]);
-    $hash = $stmt->fetchColumn();
+    $hash = Usuario::hashDe($pdo, $id);
     if (!$hash || !password_verify($contrasenia, $hash)) {
         responder(['error' => 'La contraseña actual no es correcta.', 'campo' => 'contrasenia'], 401);
     }
@@ -81,9 +69,7 @@ try {
                 if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
                     responder(['error' => 'Escribe un correo válido, por ejemplo nombre@correo.com.', 'campo' => 'correo'], 422);
                 }
-                $stmt = $pdo->prepare('SELECT id FROM usuarios WHERE correo = :correo AND id <> :id');
-                $stmt->execute(['correo' => $correo, 'id' => $miId]);
-                if ($stmt->fetch()) {
+                if (Usuario::correoEnUso($pdo, $correo, $miId)) {
                     responder(['error' => 'Ese correo ya lo usa otra cuenta.', 'campo' => 'correo'], 422);
                 }
                 $cambios['correo'] = $correo;
@@ -101,12 +87,7 @@ try {
                 responder(['error' => 'No hay nada que cambiar.'], 400);
             }
 
-            $sets = [];
-            foreach (array_keys($cambios) as $campo) {
-                $sets[] = "$campo = :$campo";
-            }
-            $cambios['id'] = $miId;
-            $pdo->prepare('UPDATE usuarios SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($cambios);
+            Usuario::actualizar($pdo, $miId, $cambios);
 
             if (isset($cambios['nombre_usuario'])) {
                 $_SESSION['nombre_usuario'] = $cambios['nombre_usuario'];
@@ -123,21 +104,20 @@ try {
 
             // si es el unico admin no se puede borrar
             if (($_SESSION['rol'] ?? '') === 'admin') {
-                $admins = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE rol = 'admin'")->fetchColumn();
+                $admins = Usuario::contarAdmins($pdo);
                 if ($admins <= 1) {
                     responder(['error' => 'Eres el único administrador: nombra a otro antes de borrar tu cuenta.'], 409);
                 }
             }
 
-            // nombres en disco antes de borrar las filas
-            $enDisco = $pdo->prepare('SELECT nombre_guardado FROM archivos WHERE usuario_id = :id AND nombre_guardado IS NOT NULL');
-            $enDisco->execute(['id' => $miId]);
-            $nombresDisco = $enDisco->fetchAll(PDO::FETCH_COLUMN);
+            // con pagos no se borra (historial financiero, la base lo protege con RESTRICT): se suspende
+            if (Pago::contarDeUsuario($pdo, $miId) > 0) {
+                responder(['error' => 'Tu cuenta tiene pagos registrados y no se puede eliminar. Escríbenos desde Soporte para darla de baja.'], 409);
+            }
 
-            $pdo->beginTransaction();
-            $pdo->prepare('DELETE FROM archivos WHERE usuario_id = :id')->execute(['id' => $miId]);
-            $pdo->prepare('DELETE FROM usuarios WHERE id = :id')->execute(['id' => $miId]);
-            $pdo->commit();
+            // nombres en disco antes de borrar las filas
+            $nombresDisco = Archivo::nombresEnDiscoDeUsuario($pdo, $miId);
+            Usuario::eliminarConArchivos($pdo, $miId); // transaccion: archivos + usuario
 
             // ya borradas las filas, se borran los archivos reales
             foreach ($nombresDisco as $guardado) {

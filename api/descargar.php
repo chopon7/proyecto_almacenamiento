@@ -3,6 +3,7 @@
 
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
+require __DIR__ . '/modelos/Archivo.php';
 requiereSesion();
 
 $usuarioId = (int) $_SESSION['usuario_id'];
@@ -15,17 +16,7 @@ if ($id <= 0) {
 try {
     $pdo = conectar();
 
-    // :yo y :yo2 valen lo mismo: con consultas preparadas reales no se repite un marcador
-    $stmt = $pdo->prepare(
-        'SELECT a.nombre, a.tipo, a.mime, a.nombre_guardado
-         FROM archivos a
-         WHERE a.id = :id
-           AND (a.usuario_id = :yo
-                OR EXISTS (SELECT 1 FROM archivos_compartidos c
-                           WHERE c.archivo_id = a.id AND c.usuario_destino_id = :yo2))'
-    );
-    $stmt->execute(['id' => $id, 'yo' => $usuarioId, 'yo2' => $usuarioId]);
-    $archivo = $stmt->fetch();
+    $archivo = Archivo::buscarParaDescargar($pdo, $id, $usuarioId);
 } catch (PDOException $e) {
     responder(['error' => 'Ocurrió un error en la base de datos.'], 500);
 }

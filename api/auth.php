@@ -3,6 +3,8 @@ session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/modelos/Usuario.php';
+require_once __DIR__ . '/modelos/Plan.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     // Sin sesión no es un error: solo avisa que no hay nadie (las páginas públicas preguntan siempre)
@@ -95,18 +97,14 @@ try {
         }
 
         // Verificar correo duplicado
-        $stmtCorreo = $pdo->prepare('SELECT id FROM usuarios WHERE correo = ? LIMIT 1');
-        $stmtCorreo->execute([$correo]);
-        if ($stmtCorreo->fetch()) {
+        if (Usuario::correoEnUso($pdo, $correo)) {
             http_response_code(409);
             echo json_encode(['ok' => false, 'campo' => 'correo', 'error' => 'Este correo ya está registrado.']);
             exit;
         }
 
         // Obtener id, nombre y precio_mensual real del plan desde la tabla planes
-        $stmtPlan = $pdo->prepare('SELECT id, nombre, precio_mensual FROM planes WHERE clave = ? AND activo = 1 LIMIT 1');
-        $stmtPlan->execute([$planClave]);
-        $planFila = $stmtPlan->fetch();
+        $planFila = Plan::visiblePorClave($pdo, $planClave);
 
         if (!$planFila) {
             http_response_code(400);
@@ -119,46 +117,8 @@ try {
         $config   = require __DIR__ . '/config.php';
         $llaveAes = $config['aes_key'] ?? 'clave_secreta_temudrive_2026';
 
-        // Operación atómica: crea usuario, registra pago cifrado con AES_ENCRYPT y guarda en bitácora
-        $pdo->beginTransaction();
-
-        // 1. Insertar usuario (dispara trg_validar_hash_usuario)
-        $insertUsuario = $pdo->prepare(
-            'INSERT INTO usuarios (nombre_usuario, correo, password_hash, plan_id) VALUES (?, ?, ?, ?)'
-        );
-        $insertUsuario->execute([$nombre, $correo, $hash, $planFila['id']]);
-        $nuevoUsuarioId = (int) $pdo->lastInsertId();
-
-        // 2. Registrar pago cifrando el dato sensible con AES_ENCRYPT
-        $insertPago = $pdo->prepare(
-            'INSERT INTO pagos (usuario_id, plan_id, monto, metodo_pago, dato_fiscal_cifrado, estado)
-             VALUES (?, ?, ?, ?, AES_ENCRYPT(?, ?), ?)'
-        );
-        $insertPago->execute([
-            $nuevoUsuarioId,
-            $planFila['id'],
-            $planFila['precio_mensual'],
-            $metodoPago,
-            $datoFiscal,
-            $llaveAes,
-            'completado'
-        ]);
-        $nuevoPagoId = (int) $pdo->lastInsertId();
-
-        // 3. Registrar evento en bitacora_auditoria
-        $insertBitacora = $pdo->prepare(
-            'INSERT INTO bitacora_auditoria (tabla_afectada, accion, registro_id, usuario_id, descripcion)
-             VALUES (?, ?, ?, ?, ?)'
-        );
-        $insertBitacora->execute([
-            'pagos',
-            'INSERT',
-            $nuevoPagoId,
-            $nuevoUsuarioId,
-            "Registro inicial y pago del plan {$planFila['nombre']} por \${$planFila['precio_mensual']}"
-        ]);
-
-        $pdo->commit();
+        // TRANSACCION (en el modelo): usuario + pago cifrado con AES_ENCRYPT + bitacora
+        Usuario::registrarConPago($pdo, $nombre, $correo, $hash, $planFila, $metodoPago, $datoFiscal, $llaveAes);
 
         http_response_code(201);
         echo json_encode(['ok' => true, 'mensaje' => 'Cuenta creada y pago registrado correctamente.']);
@@ -178,14 +138,7 @@ try {
             exit;
         }
 
-        $stmt = $pdo->prepare(
-            'SELECT id, nombre_usuario, correo, password_hash, rol, plan_id, activo
-             FROM usuarios
-             WHERE correo = ?
-             LIMIT 1'
-        );
-        $stmt->execute([$correo]);
-        $usuario = $stmt->fetch();
+        $usuario = Usuario::buscarParaLogin($pdo, $correo);
 
         if (!$usuario || !password_verify($password, $usuario['password_hash'])) {
             http_response_code(401);
